@@ -3,6 +3,10 @@ import { EXAMPLE_BUSINESS, EXAMPLE_REVIEW_REQUESTS } from "@/lib/demo-data";
 import { getReviewRequestsForBusiness, resolveBusinessForUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
+// Edge Runtime Cloudflare : requis par @cloudflare/next-on-pages pour
+// les routes dynamiques avec Supabase.
+export const runtime = "edge";
+
 export default async function ReviewsPage() {
   const configured = isSupabaseConfigured();
   const resolved = await resolveBusinessForUser();

@@ -3,6 +3,10 @@ import { EXAMPLE_BUSINESS, EXAMPLE_EVENTS, EXAMPLE_TICKETS } from "@/lib/demo-da
 import { getEventsForBusiness, getTicketsForBusiness, resolveBusinessForUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
+// Edge Runtime Cloudflare : requis par @cloudflare/next-on-pages pour
+// les routes dynamiques avec Supabase.
+export const runtime = "edge";
+
 export default async function EventsPage() {
   const configured = isSupabaseConfigured();
   const resolved = await resolveBusinessForUser();

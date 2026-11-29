@@ -3,6 +3,10 @@ import { EmptyState } from "@/components/ConfigWarning";
 import { DEFAULT_ACTIVE_MODULES, MODULES, isModuleActive, type ActiveModules } from "@/lib/modules";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
+// Edge Runtime Cloudflare (voir dashboard/layout.tsx) : requis par
+// @cloudflare/next-on-pages pour les routes dynamiques avec Supabase.
+export const runtime = "edge";
+
 export default async function DashboardPage() {
   let activeModules: ActiveModules = DEFAULT_ACTIVE_MODULES;
   let businessName: string | null = null;

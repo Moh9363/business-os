@@ -157,8 +157,13 @@ Notes de compatibilité (vérifiées) :
   en stable) : la version **1.13.15** est épinglée, compatible avec
   Next 14.2.35. La 1.13.5 échoue au bundling du worker
   (`Could not resolve "async_hooks"`) : ne pas redescendre.
-- Les 16 routes dynamiques (10 API + 6 pages) exportent
-  `export const runtime = "edge"` — exigé par l'adaptateur.
+- Les 25 routes dynamiques (10 API + 15 pages, dont tout /dashboard/*
+  via le layout, /pos et /scanner) exportent
+  `export const runtime = "edge"` — exigé par l'adaptateur dès que
+  Supabase est configuré, sinon le build Cloudflare échoue avec
+  « routes were not configured to run with the Edge Runtime ».
+  Les pages clientes du dashboard (CRM, domaines, paiements) ne peuvent
+  pas l'exporter elles-mêmes (« use client ») : c'est le layout qui le porte.
   `src/lib/crypto.ts` n'utilise que Web Crypto (`crypto.subtle`) et
   `src/app/api/tickets/route.ts` utilise `crypto.randomUUID()` global :
   aucun import `node:` ne subsiste dans `src/`.

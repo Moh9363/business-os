@@ -4,6 +4,11 @@ import { ConfigWarning } from "@/components/ConfigWarning";
 import { Sidebar } from "@/components/Sidebar";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
+// Toutes les routes /dashboard/* tournent sur le Edge Runtime Cloudflare :
+// sans cela, @cloudflare/next-on-pages refuse le build dès que Supabase
+// est configuré (routes dynamiques non-edge).
+export const runtime = "edge";
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const configured = isSupabaseConfigured();
   if (configured) {

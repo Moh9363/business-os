@@ -9,6 +9,10 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 // Scanner QR à l'entrée : rôles owner et scanner uniquement.
 // La vérification et le marquage sont faits côté serveur (/api/tickets/scan).
 
+// Edge Runtime Cloudflare : requis par @cloudflare/next-on-pages pour
+// les routes dynamiques avec Supabase.
+export const runtime = "edge";
+
 export default async function ScannerPage() {
   const configured = isSupabaseConfigured();
 

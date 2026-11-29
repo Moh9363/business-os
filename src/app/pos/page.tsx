@@ -19,6 +19,10 @@ import { isSupabaseConfigured } from "@/lib/supabase/server";
 import type { PublicProduct } from "@/lib/types";
 import { isSameDay } from "@/lib/shop-helpers";
 
+// Edge Runtime Cloudflare : requis par @cloudflare/next-on-pages pour
+// les routes dynamiques avec Supabase.
+export const runtime = "edge";
+
 // Caisse POS — Server Component : résolution du rôle et chargement des
 // données, puis PosClient pour l'interactivité. cost_price n'est jamais
 // transmis au client (les produits POS sont des PublicProduct, sans coût).
