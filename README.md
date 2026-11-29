@@ -112,12 +112,14 @@ Aucun déploiement n'a été effectué : il reste les étapes dashboard.
    ne jamais commiter `.env.local` — voir `.gitignore`).
 2. Dans Cloudflare Pages, créer un projet depuis le dépôt GitHub.
 3. Paramètres de build du projet Pages :
-   - **Framework preset** : Next.js (l'adaptateur s'en charge via la
-     commande ci-dessous, pas de preset « Next.js » statique).
+   - **Framework preset** : Next.js.
    - **Build command** : `npm run pages:build`
      (= `npx @cloudflare/next-on-pages`, sortie dans `.vercel/output`).
-   - **Output directory** : laissé vide / géré par l'adaptateur
-     (ne pas mettre `.next` ni `out`).
+   - **Output directory** : `.vercel/output/static` — OBLIGATOIRE.
+     Le laisser vide fait valider par Pages le répertoire `.next/`
+     (dont le cache webpack de 56,9 Mio), ce qui échoue avec
+     « Pages only supports files up to 25 MiB in size ».
+     Ne pas mettre `.next` ni `out`).
    - **Node.js version** : 20 ou plus récente.
 4. **Compatibility Flags** (obligatoire, sinon 503 au runtime) :
    Settings > Functions > Compatibility Flags = `nodejs_compat`.
