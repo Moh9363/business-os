@@ -39,9 +39,12 @@ export async function middleware(request: NextRequest) {
   const hostname = request.headers.get("host")?.split(":")[0].toLowerCase() ?? "";
   const pathname = request.nextUrl.pathname;
 
-  // Ne jamais réécrire les API, les fichiers statiques ni les pages sites elles-mêmes.
+  // Ne jamais réécrire les API, les fichiers statiques, les pages
+  // sites elles-mêmes, ni la route de callback d'authentification
+  // (/auth/callback, échange du code PKCE Supabase).
   if (
     pathname.startsWith("/api/") ||
+    pathname.startsWith("/auth/") ||
     pathname.startsWith("/_next/") ||
     pathname.startsWith("/sites/") ||
     pathname.startsWith("/_sites/") ||
