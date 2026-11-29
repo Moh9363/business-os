@@ -59,3 +59,12 @@ export const DEFAULT_ACTIVE_MODULES: ActiveModules = {
   reviews: false,
   tickets: false,
 };
+
+/** Tous les modules déverrouillés : compte propriétaire de la plateforme
+ * (voir PLATFORM_OWNER_EMAIL, appliqué dans POST /api/businesses). */
+export const ALL_MODULES_ACTIVE: ActiveModules = {
+  catalog: true,
+  pos: true,
+  reviews: true,
+  tickets: true,
+};

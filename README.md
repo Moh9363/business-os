@@ -146,6 +146,11 @@ Aucun déploiement n'a été effectué : il reste les étapes dashboard.
    `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
    `ENCRYPTION_KEY`, `CRON_SECRET` et `NEXT_PUBLIC_APP_DOMAIN`
    (le vrai domaine de production, ex. `app.monsaas.com`).
+   Pour que le compte propriétaire accède aux 4 modules sans payer,
+   définir aussi `PLATFORM_OWNER_EMAIL` (adresse e-mail du propriétaire,
+   variable serveur uniquement, jamais `NEXT_PUBLIC_`) : les entreprises
+   créées par ce compte ont les 4 modules déverrouillés et l'abonnement
+   « active » (voir POST `/api/businesses`).
    Redéployer après chaque changement de variable.
 6. Vérifier en ligne : page d'accueil, `/login`, une vitrine
    `/shop/[slug]` et `/pos` ; puis configurer Cloudflare for SaaS

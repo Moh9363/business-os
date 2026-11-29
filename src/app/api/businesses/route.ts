@@ -8,7 +8,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { businessSchema } from "@/lib/validation";
-import { DEFAULT_ACTIVE_MODULES, type ActiveModules } from "@/lib/modules";
+import { DEFAULT_ACTIVE_MODULES, ALL_MODULES_ACTIVE, type ActiveModules } from "@/lib/modules";
 
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
@@ -43,10 +43,22 @@ export async function POST(request: NextRequest) {
   }
   const values = parsed.data;
 
-  const activeModules: ActiveModules = {
-    ...DEFAULT_ACTIVE_MODULES,
-    ...(values.active_modules ?? {}),
-  };
+  // Compte propriétaire de la plateforme : la variable serveur
+  // PLATFORM_OWNER_EMAIL (jamais préfixée NEXT_PUBLIC_, jamais renvoyée
+  // ni journalisée) désigne son adresse e-mail. Si l'utilisateur connecté
+  // correspond, les 4 modules sont déverrouillés sans abonnement et
+  // l'abonnement passe à "active", quels que soient les choix du
+  // formulaire. Sinon, comportement inchangé.
+  const platformOwnerEmail = process.env.PLATFORM_OWNER_EMAIL?.trim().toLowerCase();
+  const isPlatformOwner =
+    !!platformOwnerEmail && !!user.email && user.email.toLowerCase() === platformOwnerEmail;
+
+  const activeModules: ActiveModules = isPlatformOwner
+    ? ALL_MODULES_ACTIVE
+    : {
+        ...DEFAULT_ACTIVE_MODULES,
+        ...(values.active_modules ?? {}),
+      };
 
   const { data: business, error } = await supabase
     .from("businesses")
@@ -58,6 +70,7 @@ export async function POST(request: NextRequest) {
       currency: values.currency,
       phone_whatsapp: values.phone_whatsapp || null,
       active_modules: activeModules,
+      ...(isPlatformOwner ? { subscription_status: "active" } : {}),
     })
     .select("id, slug")
     .single();
