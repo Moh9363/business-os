@@ -1,5 +1,5 @@
+import Link from "next/link";
 import { ModuleCard } from "@/components/ModuleCard";
-import { EmptyState } from "@/components/ConfigWarning";
 import { DEFAULT_ACTIVE_MODULES, MODULES, isModuleActive, type ActiveModules } from "@/lib/modules";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -42,10 +42,15 @@ export default async function DashboardPage() {
       </div>
 
       {!businessName && (
-        <EmptyState
-          title="Aucune entreprise configurée (exemple)"
-          description="Créez votre entreprise après la configuration Supabase : nom, pays, devise, puis activez vos modules. Aucune donnée réelle n’est affichée ici."
-        />
+        <div className="card text-center">
+          <h2 className="text-base font-semibold">Aucune entreprise configurée</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Créez votre entreprise : nom, pays, devise, puis activez vos modules.
+          </p>
+          <Link href="/dashboard/new" className="btn-primary mt-3 inline-block">
+            Créer mon entreprise
+          </Link>
+        </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">

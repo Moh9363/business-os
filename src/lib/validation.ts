@@ -181,3 +181,34 @@ export const ticketScanSchema = z.object({
 });
 
 export type TicketScanValues = z.infer<typeof ticketScanSchema>;
+
+// ---------- Onboarding : création de la première entreprise ----------
+
+/** Création d'une entreprise (API /api/businesses + formulaire /dashboard/new). */
+export const businessSchema = z.object({
+  name: z.string().trim().min(2, "Le nom de l'entreprise est obligatoire (2 caractères minimum).").max(80),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, "Le nom court doit contenir au moins 3 caractères.")
+    .max(50, "Le nom court doit contenir au plus 50 caractères.")
+    .regex(
+      /^[a-z0-9][a-z0-9-]*[a-z0-9]$/,
+      "Le nom court ne peut contenir que des minuscules, des chiffres et des tirets, sans tiret au début ni à la fin.",
+    ),
+  country_code: z.enum(["GH", "TG", "CI", "FR", "NG", "KE", "ZA", "US", "GB"]),
+  currency: z.enum(["GHS", "XOF", "USD", "EUR", "NGN", "KES", "ZAR", "GBP"]),
+  phone_whatsapp: optionalPhoneSchema,
+  active_modules: z
+    .object({
+      catalog: z.boolean().optional(),
+      pos: z.boolean().optional(),
+      reviews: z.boolean().optional(),
+      tickets: z.boolean().optional(),
+    })
+    .partial()
+    .optional(),
+});
+
+export type BusinessFormValues = z.infer<typeof businessSchema>;
