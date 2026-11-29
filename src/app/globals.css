@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-white text-neutral-900 antialiased;
+}
+
+/* Boutons larges, tactiles : cible minimale 44px, mobile-first. */
+@layer components {
+  .btn-primary {
+    @apply inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-base font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto;
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-3 text-base font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:opacity-50 sm:w-auto;
+  }
+  .input {
+    @apply min-h-[48px] w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100;
+  }
+  .card {
+    @apply rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-neutral-700;
+  }
+}
+
+/* Impression ticket thermique 58 mm / 80 mm : seule la zone .print-area sort. */
+.print-area {
+  display: none;
+}
+
+.ticket {
+  width: 72mm;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #000;
+}
+
+.ticket-title {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ticket-total {
+  font-weight: 700;
+}
+
+@page {
+  size: 80mm auto;
+  margin: 0;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .print-area {
+    display: block !important;
+  }
+}

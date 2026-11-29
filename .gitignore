@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env*.local
+.dev.vars
+*.log
+.DS_Store
+
+# Sortie de l'adaptateur Cloudflare (@cloudflare/next-on-pages)
+.vercel/
+.wrangler/
