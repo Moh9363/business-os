@@ -47,8 +47,7 @@ body {
   }
 }
 
-/* Impression ticket thermique 58 mm / 80 mm : seule la zone .print-area sort. */
-.print-area {
+/* Impression ticket thermique 58 mm / 80 mm : seule la zone .print-area sort. */.print-area {
   display: none;
 }
 
@@ -85,4 +84,22 @@ body {
   .print-area {
     display: block !important;
   }
+}
+
+/* Vitrine personnalisée : la couleur primaire choisie par le marchand
+   (palette fermée, variables --shop-primary / --shop-primary-dark posées
+   sur le conteneur .shop-theme) recolore les boutons et les accents.
+   Styles non stratifiés : ils l'emportent sur les classes @layer ci-dessus.
+   Sans réglage, les variables valent la couleur de la marque : rendu inchangé. */
+.shop-theme .btn-primary {
+  background-color: var(--shop-primary, #166534);
+}
+.shop-theme .btn-primary:hover {
+  background-color: var(--shop-primary-dark, #12552b);
+}
+.shop-theme .text-brand-700 {
+  color: var(--shop-primary, #166534);
+}
+.shop-theme .bg-brand-100 {
+  background-color: color-mix(in srgb, var(--shop-primary, #166534) 14%, white);
 }

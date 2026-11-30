@@ -4,6 +4,7 @@ import {
   Globe,
   Home,
   MessageSquare,
+  Palette,
   ScanLine,
   Settings,
   ShoppingBag,
@@ -22,6 +23,7 @@ const NAV = [
   { href: "/dashboard/crm", label: "Clients (CRM)", icon: Users },
   { href: "/dashboard/domains", label: "Domaines", icon: Globe },
   { href: "/dashboard/settings/payments", label: "Paiements", icon: CreditCard },
+  { href: "/dashboard/settings/appearance", label: "Apparence de la boutique", icon: Palette },
   { href: "/scanner", label: "Scanner QR", icon: ScanLine },
 ];
 

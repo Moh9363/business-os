@@ -87,6 +87,9 @@ function normalizeBusiness(row: Record<string, unknown>): Business {
     phone_whatsapp: (row.phone_whatsapp as string | null) ?? null,
     google_review_url: (row.google_review_url as string | null) ?? null,
     logo_url: (row.logo_url as string | null) ?? null,
+    primary_color: (row.primary_color as string | null) ?? null,
+    banner_url: (row.banner_url as string | null) ?? null,
+    tagline: (row.tagline as string | null) ?? null,
     sms_balance: toNumber(row.sms_balance, 100),
     active_modules: (row.active_modules as Record<string, boolean>) ?? {},
   };
@@ -163,7 +166,7 @@ export async function resolveBusinessForUser(): Promise<ResolvedBusiness | null>
 
   const { data: owned } = await supabase
     .from("businesses")
-    .select("id, owner_id, name, slug, custom_domain, country_code, currency, phone_whatsapp, google_review_url, logo_url, sms_balance, active_modules")
+    .select("id, owner_id, name, slug, custom_domain, country_code, currency, phone_whatsapp, google_review_url, logo_url, primary_color, banner_url, tagline, sms_balance, active_modules")
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -183,7 +186,7 @@ export async function resolveBusinessForUser(): Promise<ResolvedBusiness | null>
 
   const { data: businessRow } = await supabase
     .from("businesses")
-    .select("id, owner_id, name, slug, custom_domain, country_code, currency, phone_whatsapp, google_review_url, logo_url, sms_balance, active_modules")
+    .select("id, owner_id, name, slug, custom_domain, country_code, currency, phone_whatsapp, google_review_url, logo_url, primary_color, banner_url, tagline, sms_balance, active_modules")
     .eq("id", (staff as Record<string, unknown>).business_id)
     .maybeSingle();
   if (!businessRow) return null;
@@ -202,7 +205,7 @@ export async function getBusinessBySlugPublic(slugOrDomain: string): Promise<Bus
   }
   const { data } = await supabase
     .from("businesses")
-    .select("id, owner_id, name, slug, custom_domain, country_code, currency, phone_whatsapp, google_review_url, logo_url, sms_balance, active_modules")
+    .select("id, owner_id, name, slug, custom_domain, country_code, currency, phone_whatsapp, google_review_url, logo_url, primary_color, banner_url, tagline, sms_balance, active_modules")
     .or(`slug.eq.${slugOrDomain},custom_domain.eq.${slugOrDomain}`)
     .maybeSingle();
   if (!data) return null;

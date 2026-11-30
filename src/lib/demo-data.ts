@@ -27,6 +27,9 @@ export const EXAMPLE_BUSINESS: Business = {
   phone_whatsapp: null,
   google_review_url: null,
   logo_url: null,
+  primary_color: null,
+  banner_url: null,
+  tagline: null,
   sms_balance: 100,
   active_modules: { catalog: true, pos: true, reviews: false, tickets: false },
 };

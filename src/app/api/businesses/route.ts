@@ -7,7 +7,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
-import { businessSchema } from "@/lib/validation";
+import { businessSchema, appearanceSchema } from "@/lib/validation";
 import { DEFAULT_ACTIVE_MODULES, ALL_MODULES_ACTIVE, type ActiveModules } from "@/lib/modules";
 
 export async function POST(request: NextRequest) {
@@ -100,6 +100,93 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ id: business.id, slug: business.slug }, { status: 201 });
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json(
+      { error: "Supabase n'est pas configuré : l'apparence ne peut pas être enregistrée." },
+      { status: 503 },
+    );
+  }
+
+  const supabase = createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  const user = userData.user;
+  if (!user) {
+    return NextResponse.json(
+      { error: "Vous devez être connecté pour modifier l'apparence de votre boutique." },
+      { status: 401 },
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  }
+  const parsed = appearanceSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Réglages d'apparence invalides." },
+      { status: 400 },
+    );
+  }
+
+  // Entreprise du propriétaire connecté (la plus récente, comme le tableau de bord).
+  const { data: owned } = await supabase
+    .from("businesses")
+    .select("id")
+    .eq("owner_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!owned) {
+    return NextResponse.json(
+      { error: "Aucune entreprise trouvée pour ce compte. Créez d'abord votre entreprise." },
+      { status: 404 },
+    );
+  }
+
+  const values = parsed.data;
+  // Mise à jour partielle : seuls les champs fournis sont modifiés.
+  const updates: Record<string, string | null> = {};
+  if (values.primary_color !== undefined) {
+    updates.primary_color = values.primary_color === "" ? null : values.primary_color;
+  }
+  if (values.banner_url !== undefined) {
+    updates.banner_url = values.banner_url === "" ? null : values.banner_url;
+  }
+  if (values.tagline !== undefined) {
+    updates.tagline = values.tagline === "" ? null : values.tagline;
+  }
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: "Aucun réglage d'apparence fourni." }, { status: 400 });
+  }
+
+  const { data: updated, error } = await supabase
+    .from("businesses")
+    .update(updates)
+    .eq("id", (owned as Record<string, unknown>).id)
+    .eq("owner_id", user.id)
+    .select("id, slug, primary_color, banner_url, tagline")
+    .single();
+
+  if (error || !updated) {
+    return NextResponse.json({ error: "Enregistrement de l'apparence impossible." }, { status: 500 });
+  }
+
+  return NextResponse.json(
+    {
+      id: updated.id,
+      slug: updated.slug,
+      primary_color: updated.primary_color,
+      banner_url: updated.banner_url,
+      tagline: updated.tagline,
+    },
+    { status: 200 },
+  );
 }
 
 // Cloudflare Pages (Workers) : route non statique -> Edge Runtime.

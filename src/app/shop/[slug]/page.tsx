@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConfigWarning } from "@/components/ConfigWarning";
 import { ShopClient } from "@/components/shop/ShopClient";
+import { ShopHeader } from "@/components/shop/ShopHeader";
 import {
   EXAMPLE_BUSINESS,
   EXAMPLE_PAYMENT_SETTINGS,
@@ -12,6 +13,7 @@ import {
   getPublicProducts,
 } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { shopThemeStyle } from "@/lib/appearance";
 import type { PublicProduct } from "@/lib/types";
 
 // Vitrine publique d'une boutique.
@@ -75,28 +77,20 @@ export default async function ShopPage({ params }: { params: { slug: string } })
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
-      <div className="flex items-center gap-3">
-        {business.logo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={business.logo_url} alt={`Logo ${business.name}`} className="h-14 w-14 rounded-2xl object-cover" />
-        ) : (
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-100 text-xl font-bold text-brand-700">
-            {business.name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
-        <div>
-          <h1 className="text-2xl font-bold">{business.name}</h1>
-          {business.phone_whatsapp && <p className="text-sm text-neutral-600">WhatsApp : {business.phone_whatsapp}</p>}
+      <div
+        className="shop-theme"
+        style={shopThemeStyle(business.primary_color) as React.CSSProperties}
+      >
+        <ShopHeader business={business} />
+        <div className="mt-6">
+          <ShopClient
+            business={business}
+            products={products}
+            paymentSettings={paymentSettings}
+            configured
+            slug={slug}
+          />
         </div>
-      </div>
-      <div className="mt-6">
-        <ShopClient
-          business={business}
-          products={products}
-          paymentSettings={paymentSettings}
-          configured
-          slug={slug}
-        />
       </div>
     </main>
   );

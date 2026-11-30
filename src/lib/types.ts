@@ -23,6 +23,12 @@ export interface Business {
   phone_whatsapp: string | null;
   google_review_url: string | null;
   logo_url: string | null;
+  /** Couleur primaire de la vitrine (palette fermée, null = couleur de la marque). Migration 0002. */
+  primary_color: string | null;
+  /** URL de la bannière de la vitrine (upload R2 non branché : URL uniquement). Migration 0002. */
+  banner_url: string | null;
+  /** Slogan affiché sous le nom sur la vitrine. Migration 0002. */
+  tagline: string | null;
   sms_balance: number;
   active_modules: Record<string, boolean>;
 }

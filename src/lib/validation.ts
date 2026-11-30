@@ -212,3 +212,38 @@ export const businessSchema = z.object({
 });
 
 export type BusinessFormValues = z.infer<typeof businessSchema>;
+
+// ---------- Apparence de la boutique (migration 0002) ----------
+
+import { isPaletteColor } from "./appearance";
+
+/** Réglages d'apparence : palette fermée, URL http(s), slogan 120 caractères max. */
+export const appearanceSchema = z.object({
+  primary_color: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine(
+      (v) => v === undefined || v === null || v === "" || isPaletteColor(v),
+      "Choisissez une couleur dans la palette proposée.",
+    ),
+  banner_url: z
+    .string()
+    .trim()
+    .max(500, "L'URL de la bannière est trop longue.")
+    .nullable()
+    .optional()
+    .refine((v) => {
+      if (v === undefined || v === null || v === "") return true;
+      try {
+        const url = new URL(v);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "L'URL de la bannière doit être une URL valide commençant par http:// ou https://."),
+  tagline: z.string().trim().max(120, "Le slogan doit contenir au plus 120 caractères.").nullable().optional(),
+});
+
+export type AppearanceFormValues = z.infer<typeof appearanceSchema>;

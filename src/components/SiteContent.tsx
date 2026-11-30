@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { ShopClient } from "@/components/shop/ShopClient";
+import { ShopHeader } from "@/components/shop/ShopHeader";
+import { shopThemeStyle } from "@/lib/appearance";
+import {
+  getBusinessBySlugPublic,
+  getPaymentSettingsPublic,
+  getPublicProducts,
+} from "@/lib/data";
 
 // Contenu partagé des vitrines multi-domaines : la page routable est
 // /sites/[domain] (voir src/app/sites/[domain]/page.tsx) ; la page
@@ -6,7 +14,39 @@ import Link from "next/link";
 // conserver l'arborescence demandée dans le cahier des charges.
 // (Un dossier préfixé "_" n'est pas routable dans Next.js : la réécriture
 // du middleware cible donc /sites/[domain].)
-export function SiteContent({ domain }: { domain: string }) {
+//
+// Comme /shop/[slug] : si le domaine correspond à une boutique (slug ou
+// custom_domain), on affiche sa vitrine avec ses réglages d'apparence
+// (couleur, bannière, slogan). Sinon, la page d'accueil « domaine non
+// relié » d'origine. Lecture publique service_role, colonnes publiques
+// uniquement (jamais cost_price, jamais de clé secrète).
+export async function SiteContent({ domain }: { domain: string }) {
+  const business = await getBusinessBySlugPublic(domain);
+
+  if (business) {
+    const products = await getPublicProducts(business.id);
+    const paymentSettings = await getPaymentSettingsPublic(business.id);
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-8">
+        <div
+          className="shop-theme"
+          style={shopThemeStyle(business.primary_color) as React.CSSProperties}
+        >
+          <ShopHeader business={business} />
+          <div className="mt-6">
+            <ShopClient
+              business={business}
+              products={products}
+              paymentSettings={paymentSettings}
+              configured
+              slug={business.slug}
+            />
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <p className="text-sm font-semibold uppercase tracking-wide text-brand-700">Vitrine</p>
