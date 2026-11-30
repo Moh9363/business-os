@@ -1,14 +1,11 @@
 import {
-  CalendarDays,
   CreditCard,
   Globe,
   Home,
-  MessageSquare,
   Palette,
-  ScanLine,
   Settings,
-  ShoppingBag,
   Store,
+  Truck,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,14 +14,13 @@ import { Brand } from "@/components/Brand";
 const NAV = [
   { href: "/dashboard", label: "Tableau de bord", icon: Home },
   { href: "/dashboard/catalog", label: "Catalogue & commandes", icon: Store },
-  { href: "/pos", label: "Caisse POS", icon: ShoppingBag },
-  { href: "/dashboard/reviews", label: "Avis Google", icon: MessageSquare },
-  { href: "/dashboard/events", label: "Événements & billets", icon: CalendarDays },
-  { href: "/dashboard/crm", label: "Clients (CRM)", icon: Users },
+  { href: "/dashboard/clients", label: "Clients", icon: Users },
+  { href: "/dashboard/settings/delivery", label: "Livraison", icon: Truck },
   { href: "/dashboard/domains", label: "Domaines", icon: Globe },
   { href: "/dashboard/settings/payments", label: "Paiements", icon: CreditCard },
   { href: "/dashboard/settings/appearance", label: "Apparence de la boutique", icon: Palette },
-  { href: "/scanner", label: "Scanner QR", icon: ScanLine },
+  { href: "/dashboard/settings/boutique", label: "Boutique & localisation", icon: Settings },
+  { href: "/admin", label: "Administration", icon: Settings },
 ];
 
 export function Sidebar() {
@@ -49,7 +45,7 @@ export function Sidebar() {
         </ul>
       </nav>
       <p className="mt-6 px-2 text-xs text-neutral-400">
-        Paiement à la livraison, Mobile Money et cartes — selon la configuration du marchand.
+        Paiement à la livraison, Mobile Money et Paystack — selon la configuration du marchand. La plateforme ne touche pas à l&apos;argent des ventes.
       </p>
       <Link href="/dashboard/settings/payments" className="mt-2 flex items-center gap-2 px-2 text-xs text-neutral-500">
         <Settings className="h-4 w-4" aria-hidden /> Paramètres

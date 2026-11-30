@@ -1,34 +1,89 @@
-# Business OS — SaaS modulaire multi-tenant
+# Business OS — Boutiques en ligne indépendantes
 
-Super App tout-en-un pour PME, commerçants, restaurants, cliniques et
-organisateurs d'événements. Conçue pour le Ghana en priorité (paiement à la
-livraison, Mobile Money, réseaux 3G/4G, smartphones Android), prête pour
-l'international.
+Plateforme SaaS qui permet à chaque commerçant, artisan ou petite entreprise de créer sa
+propre boutique en ligne professionnelle, sans programmer : catalogue, commandes, livraison
+et paiements à lui. **Ce n'est pas une marketplace** : la plateforme n'achète ni ne stocke
+les produits, ne possède pas de flotte de livraison et ne détient jamais l'argent des
+acheteurs. Chaque vendeur encaisse avec son propre moyen de paiement (BYOG) et gère sa
+livraison.
 
-**État : fondation / squelette fonctionnel.** Les écrans, le schéma SQL, le
-middleware multi-domaine et les utilitaires sont en place. Les paiements,
-SMS, achats de domaines et envois réels ne fonctionnent pas tant que les
-comptes et clés listés en bas de ce README n'ont pas été fournis.
+Lancement en phases : **Accra d'abord**, puis un catalogue central de découverte, puis un
+pays à la fois. Aucune opération locale n'est prise en charge par la plateforme dans chaque
+pays : chaque vendeur reste responsable de son activité, de ses prestataires et de ses
+obligations.
 
-## Modules
+**État :** code refactorisé selon la nouvelle stratégie, vérifié en local (typecheck +
+build Cloudflare Pages). Aucune vraie boutique n'a encore été créée. Les prix des
+abonnements sont « Prix à confirmer » : aucun prix n'a été inventé.
 
-1. **Catalogue e-commerce** — produits, commandes WhatsApp / MoMo, reçu
-   numérique, lien livreur (Rider Link).
-2. **Caisse POS cloud « anti-vol »** — rôles `owner` / `cashier`, stock
-   partagé, dépenses, bénéfice net, crédits clients, mode hors-ligne.
-3. **Avis Google Maps** — page filtre 1–5 étoiles, redirection 4–5 étoiles,
-   plainte privée 1–3 étoiles.
-4. **Billetterie événements** — billets à QR unique, scanner caméra.
+## Ce que fait la plateforme
 
-Fonctionnalités transversales : mini-CRM et campagnes SMS, portefeuille de
-crédits SMS, achat automatique de noms de domaine.
+- **Boutique indépendante** — sous-domaine gratuit, domaine personnel connecté
+  manuellement (CNAME), nom, logo, couleurs (palette fermée), slogan, bannière.
+- **Catalogue et produits** — catégories par boutique, variantes simples (nom, prix,
+  stock), stock, publication volontaire au catalogue central, produit par produit.
+- **Commandes et clients** — commandes de la boutique, clients regroupés à partir des
+  commandes, reçu, lien WhatsApp / livreur.
+- **Livraison** — zones de livraison (frais, minimum, délai estimé) et retrait sur place,
+  définis par le vendeur. Aucune flotte, aucune intégration transporteur.
+- **Paiements BYOG** — Paystack branché (initialisation + webhook vérifié HMAC-SHA512),
+  Mobile Money direct / cash comme parcours par défaut. Les clés secrètes marchandes sont
+  chiffrées AES-GCM côté serveur et ne sont jamais affichées. Stripe et Flutterwave :
+  intégration à venir, affichée comme telle dans l'interface.
+- **Catalogue central** (`/catalogue`) — recherche Postgres et filtres géographiques
+  (continent, pays, région, ville) sur les seuls produits publiés volontairement, d'une
+  boutique non suspendue. Pas de panier multi-vendeurs, pas de checkout central : chaque
+  carte renvoie vers la boutique du vendeur.
+- **Programme de lancement — 1 000 premiers vendeurs actifs** — les boutiques créées tant
+  que le nombre total de boutiques est inférieur à 1 000 obtiennent un essai de 6 mois
+  (`is_launch_seller`, `launch_trial_ends_at`) ; les suivantes, 14 jours. Conditions
+  d'activité affichées sur la page d'accueil et vérifiées par une checklist calculée dans
+  le tableau de bord. Après l'essai : formule à confirmer, aucun débit automatique.
+- **Administration plateforme** (`/admin`) — réservée à l'e-mail `PLATFORM_OWNER_EMAIL`
+  vérifié côté serveur : liste des boutiques, compteurs, progression du programme 1 000,
+  suspension / réactivation. Sans cette variable ou sans cet e-mail : accès refusé, sans
+  fuite de données.
+
+## Modules supprimés (30 novembre 2026)
+
+Sur décision de Frederico, la caisse POS, les avis Google Maps, la billetterie / scanner QR,
+le CRM / SMS et l'achat automatique de domaines ont été **supprimés du code** : routes,
+composants, API, liens et mentions. Les tables Supabase correspondantes
+(`events`, `tickets`, `review_requests`, `expenses`) **restent en base, dormantes, sans
+code qui les utilise** : aucune table live n'a été supprimée. La migration 0003 ne
+contient aucun `DROP`.
 
 ## Stack
 
-Next.js 14 (App Router), TypeScript strict, Tailwind CSS, Lucide React,
-Supabase (PostgreSQL + Auth + RLS), Cloudflare Pages via
-`@cloudflare/next-on-pages` 1.13.15 (build vérifié en local, non déployé),
-R2 (prévu, non configuré), PWA (manifest + service worker minimal).
+Next.js 14 (App Router), TypeScript strict, Tailwind CSS, Lucide React, Supabase
+(PostgreSQL + Auth + RLS), Cloudflare Pages via `@cloudflare/next-on-pages` 1.13.15
+(build vérifié en local), R2 (prévu, non branché), PWA (manifest + service worker
+minimal). Edge Runtime sur les routes dynamiques.
+
+## Système de design (niveau maquette, dans le code)
+
+Aucun fichier ni lien Figma n'a été fourni, et aucun connecteur Figma n'est disponible :
+**aucune maquette Figma n'a été importée**. Le système de design est donc défini dans le
+code, de façon centralisée, et partagé par la landing, le tableau de bord, la vitrine et
+le catalogue :
+
+- **Tokens** — `tailwind.config.ts` : couleurs `brand` (vert profond, confiance et
+  commerce), `ink`, `accent` (ambre), ombres `card` / `lift`, pile de polices système
+  (aucun téléchargement de police, rendu rapide sur 3G/4G).
+- **Composants partagés** — `src/app/globals.css` (`@layer components`) : `.btn-primary`,
+  `.btn-secondary`, `.btn-ghost`, `.input`, `.label`, `.card`, `.card-hover`, `.chip`,
+  `.eyebrow`, `.page-title`, `.page-lead`. Une seule hiérarchie visuelle, mêmes rayons
+  (12–16 px), mêmes espacements.
+- **Accessibilité** — mobile-first, cibles tactiles d'au moins 44–48 px, focus visible
+  (`focus-visible:ring`) sur les boutons et les champs, contrastes vérifiés sur les
+  couleurs de marque, états vides guidés partout (pas de données d'exemple présentées
+  comme réelles quand Supabase est configuré).
+- **Vitrine personnalisée** — la couleur primaire choisie par le marchand (palette
+  fermée, `src/lib/appearance.ts`) recolore boutons et accents via les variables
+  `--shop-primary` / `--shop-primary-dark` sur le conteneur `.shop-theme`.
+- **Textes français** — terminologie unique et relue : *boutique*, *vendeur*,
+  *commande*, *catalogue*. Si Frederico fournit plus tard un lien Figma, les tokens
+  pourront être alignés dessus.
 
 ## Installation
 
@@ -42,206 +97,231 @@ npm run build    # build de production (fonctionne sans clés, pages dégradées
 npm run typecheck
 ```
 
-> Sans variables Supabase, l'application démarre mais l'authentification et
-> les données affichent un message clair « configuration manquante ». Aucune
-> fausse donnée réelle n'est inventée.
+> Sans variables Supabase, l'application démarre mais l'authentification et les données
+> affichent un message clair « configuration manquante ». Aucune fausse donnée réelle
+> n'est inventée. En mode démo (sans Supabase), les données affichées sont étiquetées
+> « Exemple ».
 
 ## Base de données (Supabase)
 
 1. Créer un projet Supabase.
-2. Dans **SQL Editor**, exécuter dans l'ordre :
-   `supabase/migrations/0001_schema.sql`
-3. Vérifier que RLS est activé sur les 9 tables et que les politiques sont
-   créées (le script les crée).
-4. Renseigner les variables Supabase dans `.env.local`.
+2. Dans **SQL Editor**, exécuter **dans l'ordre** :
+   `supabase/migrations/0001_schema.sql`, puis `0002_business_appearance.sql`, puis
+   **`0003_shop_catalog_geo.sql`** (nouvelle migration de cette refonte — à appliquer
+   manuellement ; elle est idempotente, avec `if not exists`).
+3. Vérifier que RLS est activé sur les tables et que les politiques sont créées (les
+   scripts les créent).
+4. Renseigner les variables Supabase dans `.env.local` (puis dans Cloudflare Pages,
+   Production et Preview).
 
-Tables : `businesses`, `business_staff`, `payment_settings`, `products`,
-`orders`, `expenses`, `review_requests`, `events`, `tickets`.
+La migration 0003 ajoute : champs géographiques structurés sur `businesses` (continent,
+région, district, ville, localité, quartier, latitude/longitude facultatives,
+`public_location_label`), `is_suspended`, `is_launch_seller`, `launch_trial_ends_at`,
+`domain_status` (réutilisé, flux manuel) ; tables `categories` et `delivery_zones` ;
+colonnes `products.category_id` (FK `on delete set null`), `variants` (JSONB) et
+`publish_to_catalog` (défaut `false`) ; index (géographie, suspension, lancement,
+catalogue, `lower(name)`, catégorie) ; politiques RLS calquées sur celles des produits ;
+vue publique `public.catalog_products` (colonnes publiques uniquement, jamais
+`cost_price` ni clé, localisation publique seule, boutiques non suspendues) avec
+`grant select` à `anon` et `authenticated`.
 
 Règles importantes (appliquées par le schéma + à respecter côté app) :
 
 - Isolation par `business_id` via RLS.
-- `cost_price` (prix d'achat) : visible uniquement par le `owner`. La RLS
-  protège les lignes, pas les colonnes : les requêtes du caissier doivent
-  explicitement exclure `cost_price` (jamais `select *` côté POS).
-- Le stock est déduit automatiquement par trigger quand une commande passe
-  à `payment_status = 'paid'`.
-- Les clés secrètes marchands sont chiffrées AES-GCM avant stockage
-  (`payment_settings.encrypted_secret_key`) — voir `src/lib/crypto.ts`.
+- `cost_price` (prix d'achat) : visible uniquement par le `owner`. La RLS protège les
+  lignes, pas les colonnes : les requêtes publiques et non-owner doivent utiliser des
+  colonnes explicites (jamais `select *`). Les lectures publiques passent par la vue
+  `catalog_products` ou par le `service_role` avec colonnes explicites — **aucune
+  politique SELECT anonyme directe n'a été ajoutée sur la table `products`**, car elle
+  aurait exposé `cost_price` pour les produits publiés.
+- Le stock produit est déduit automatiquement par trigger quand une commande passe à
+  `payment_status = 'paid'`. Le stock de variante est vérifié à la commande et reste
+  indicatif ensuite (documenté dans le code).
+- En public, seule la ville ou la région est affichée, jamais l'adresse exacte.
+- Les clés secrètes marchandes sont chiffrées AES-GCM avant stockage
+  (`payment_settings.encrypted_secret_key`) — voir `src/lib/crypto.ts`. Si
+  `ENCRYPTION_KEY` est absente, `/api/payment-settings` répond 503 avec un message
+  français clair et ne stocke jamais en clair.
+
+Tables : `businesses`, `business_staff`, `payment_settings`, `products`, `orders`,
+`categories`, `delivery_zones`, plus les tables dormantes `expenses`,
+`review_requests`, `events`, `tickets`.
+
+## Paiements marchands (BYOG) — fonctionnement
+
+- `POST /api/payment-settings` (Edge, session owner vérifiée) : enregistre le
+  fournisseur, la clé publique, les coordonnées MoMo, et chiffre la clé secrète avec
+  `encryptSecret()` (AES-GCM, `src/lib/crypto.ts`) avant stockage. La page
+  `/dashboard/settings/payments` appelle cette route et affiche l'état enregistré sans
+  jamais réafficher la clé. Aucune clé n'est stockée dans le navigateur.
+- `POST /api/payments/initialize` : pour une commande `pending` existante d'une boutique
+  Paystack, déchiffre la clé côté serveur, appelle Paystack `transaction/initialize`
+  (montant en plus petite unité, devise de la boutique, référence unique enregistrée sur
+  la commande) et renvoie `authorization_url` ; la vitrine redirige l'acheteur.
+- Webhook `POST /api/webhooks/merchant/[business_id]` : Paystack uniquement, signature
+  vérifiée HMAC-SHA512 (Web Crypto) sur le corps brut avec la clé déchiffrée côté
+  serveur, vérification serveur-à-serveur, idempotence (ne remarque `paid` que si pas
+  déjà `paid`). Seuls les événements `charge.success` avec une référence connue ont un
+  effet. Stripe / Flutterwave ne peuvent pas marquer une commande payée sans
+  vérification. Aucun test de paiement réel n'a été effectué.
 
 ## Arborescence
 
 ```
 src/
   app/
-    (marketing)/            Landing page
+    (marketing)/            Landing page + catalogue central (/catalogue)
     (auth)/login|register   Authentification Supabase
-    dashboard/              Tableau de bord, catalogue, avis, événements,
-                            settings/payments, domains, crm
-    pos/                    Caisse (rôle cashier/owner)
+    dashboard/              Tableau de bord boutique, catalogue, clients,
+                            settings/payments, settings/delivery,
+                            settings/boutique, settings/appearance, domains, new
+    admin/                  Administration plateforme (propriétaire uniquement)
     shop/[slug]/            Vitrine publique d'une boutique
-    review/[slug]/          Page filtre d'avis
-    events/[slug]/          Page publique d'un événement
     sites/[domain]/         Cible routable de la réécriture multi-domaine
-                            (_sites/[domain]/ conservé, même contenu : un
-                            dossier "_" n'est pas routable dans Next.js)
-    api/webhooks/merchant/[business_id]/  Webhook passerelle marchand (BYOG)
-    api/cron/daily-report/  Rapport quotidien 21h (protégé par CRON_SECRET)
-  components/               Shell dashboard, cartes modules, navigation mobile
+    api/businesses|orders|categories|delivery-zones|payment-settings|
+        payments/initialize|admin/businesses
+    api/webhooks/merchant/[business_id]/  Webhook Paystack marchand (BYOG)
+  components/               Shell dashboard, navigation mobile, vitrine,
+                            catalogue, partage, administration
   lib/
     supabase/               Clients browser / server / middleware (@supabase/ssr)
     crypto.ts               AES-GCM via crypto.subtle (Edge-compatible)
-    modules.ts              Définition des 4 modules + verrouillage
-    currency.ts             GHS / XOF / USD / EUR, pays GH / TG / CI / FR
-    sms.ts                  Interface SMS (erreur propre si clés absentes)
-    registrar.ts            Interface registrar + calcul de marge domaine
-  middleware.ts             Hostname → slug/domaine, réécriture /_sites, protection
+    payments/paystack.ts    Adaptateur Paystack marchand
+    payments/merchant-secret.ts  Déchiffrement serveur des clés marchandes
+    platform-owner.ts       Vérification serveur de PLATFORM_OWNER_EMAIL
+    currency.ts             Devises et pays
+    pricing.ts              Plans Starter / Growth / Business (prix à confirmer)
+    validation.ts           Schémas Zod (produits, variantes, catégories,
+                            zones de livraison, géographie, domaines, paiements)
+    data.ts                 Lectures Supabase (colonnes explicites), recherche
+                            catalogue, checklist programme 1 000
+  middleware.ts             Hostname → slug/domaine, réécriture /sites,
+                            protection /dashboard
 public/
   manifest.webmanifest      PWA
-  sw.js                     Service worker minimal (cache, hors-ligne POS à compléter)
+  sw.js                     Service worker minimal
 supabase/migrations/0001_schema.sql
+supabase/migrations/0002_business_appearance.sql
+supabase/migrations/0003_shop_catalog_geo.sql
 ```
 
-## Déploiement Cloudflare Pages (configuration prête, non déployé)
+## Déploiement Cloudflare Pages (configuration vérifiée en local, déploiement en ligne non vérifié depuis ce poste)
 
-L'adaptateur est installé et le build Pages a été vérifié en local
-(`@cloudflare/next-on-pages` 1.13.15 + `wrangler` 3, voir ci-dessous).
-Aucun déploiement n'a été effectué : il reste les étapes dashboard.
+Le projet Pages « business-os » existe déjà et a déjà servi. Ne pas modifier les
+variables Cloudflare depuis ce poste : les réglages ci-dessous rappellent la
+configuration qui fonctionne.
 
-1. Pousser le code sur GitHub (aucun commit n'a été fait par ce scaffold ;
-   ne jamais commiter `.env.local` — voir `.gitignore`).
-2. Dans Cloudflare Pages, créer un projet depuis le dépôt GitHub.
-3. Paramètres de build du projet Pages :
-   - **Framework preset** : Aucun (« Aucun » — le preset « Next.js
-     (Static HTML Export) » écrase la commande par `npx next build`
-     et la sortie par `out`, ce qui casse le déploiement).
+1. Pousser le code sur GitHub (ne jamais commiter `.env.local` — voir `.gitignore`).
+2. Paramètres de build du projet Pages :
+   - **Framework preset** : Aucun (« Aucun » — le preset « Next.js (Static HTML
+     Export) » écrase la commande par `npx next build` et la sortie par `out`).
    - **Build command** : `npm run pages:build`
      (= `npx @cloudflare/next-on-pages`, sortie dans `.vercel/output`).
-   - **Output directory** : `.vercel/output/static` — OBLIGATOIRE.
-     Le laisser vide fait valider par Pages le répertoire `.next/`
-     (dont le cache webpack de 44 à 57 Mio), ce qui échoue avec
-     « Pages only supports files up to 25 MiB in size ».
-     Ne pas mettre `.next` ni `out`).
-     Important : enregistrer les réglages AVANT de déclencher le
-     build — un déploiement lancé avec d'anciens réglages
-     (commande `npx next build`, sortie vide) échoue avec
-     « Invalid pages_build_output_dir: expected directory to exist
-     at '/opt/buildhome/repo/.vercel/output/static' » parce que
-     `.vercel/output/static` n'est jamais créé sans l'adaptateur.
-     Ceinture et bretelles : `next.config.js` désactive le cache
-     webpack en production (`config.cache = false`), donc
-     `.next/cache` ne dépasse plus quelques centaines de Ko.
+   - **Output directory** : `.vercel/output/static` — OBLIGATOIRE. Le laisser vide fait
+     valider par Pages le répertoire `.next/` (dont le cache webpack de 44 à 57 Mio), ce
+     qui échoue avec « Pages only supports files up to 25 MiB in size ».
+     Enregistrer les réglages AVANT de déclencher le build. `next.config.js` désactive
+     le cache webpack en production (`config.cache = false`).
    - **Node.js version** : 20 ou plus récente.
-4. **Compatibility Flags** (obligatoire, sinon 503 au runtime) :
-   Settings > Functions > Compatibility Flags = `nodejs_compat`.
-   Le bundle Next.js 14.2 importe `node:buffer` et `node:async_hooks`
-   (contexte de requête du middleware) ; sans ce flag le Worker répond
-   « Error - no nodejs_compat compatibility flag ». Le fichier
-   `wrangler.toml` porte aussi ce flag, mais uniquement pour les
-   commandes locales (`npm run pages:preview`) : le dashboard ne le
-   lit pas pour les builds Git.
-5. Ajouter les variables d'environnement de `.env.example` dans
-   Pages (Settings > Environment variables, environnements Production
-   et Preview) : au minimum `NEXT_PUBLIC_SUPABASE_URL`,
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
-   `ENCRYPTION_KEY`, `CRON_SECRET` et `NEXT_PUBLIC_APP_DOMAIN`
-   (le vrai domaine de production, ex. `app.monsaas.com`).
-   Pour que le compte propriétaire accède aux 4 modules sans payer,
-   définir aussi `PLATFORM_OWNER_EMAIL` (adresse e-mail du propriétaire,
-   variable serveur uniquement, jamais `NEXT_PUBLIC_`) : les entreprises
-   créées par ce compte ont les 4 modules déverrouillés et l'abonnement
-   « active » (voir POST `/api/businesses`).
+3. **Compatibility Flags** (obligatoire, sinon 503 au runtime) : Settings > Functions >
+   Compatibility Flags = `nodejs_compat`. Le fichier `wrangler.toml` porte aussi ce flag,
+   mais uniquement pour les commandes locales : le dashboard ne le lit pas pour les
+   builds Git.
+4. Ajouter les variables d'environnement de `.env.example` dans Pages (Settings >
+   Environment variables, environnements Production et Preview) : au minimum
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+   `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY` (**à définir avant tout enregistrement
+   de clé marchande**) et `NEXT_PUBLIC_APP_DOMAIN` (le vrai domaine principal, à
+   choisir). Définir aussi `PLATFORM_OWNER_EMAIL` (adresse e-mail du propriétaire,
+   variable serveur uniquement, jamais `NEXT_PUBLIC_`) : les boutiques créées par ce
+   compte ont l'abonnement « active » sans payer, et lui seul accède à `/admin`.
    Redéployer après chaque changement de variable.
-6. Vérifier en ligne : page d'accueil, `/login`, une vitrine
-   `/shop/[slug]` et `/pos` ; puis configurer Cloudflare for SaaS
-   (Custom Hostnames) pour les domaines personnalisés des boutiques.
-
-Vérifications locales effectuées :
-
-```bash
-npm run typecheck   # tsc --noEmit : succès
-npm run build       # next build : succès, 24 routes
-npm run pages:build # adaptateur Cloudflare : succès,
-                    # sortie .vercel/output/static/_worker.js/index.js
-npm run pages:preview # wrangler pages dev local, avec nodejs_compat :
-                    # / , /shop/exemple-boutique et /pos répondent 200
-```
+5. Vérifier en ligne : page d'accueil, `/catalogue`, `/login`, une vitrine
+   `/shop/[slug]` ; puis configurer Cloudflare for SaaS (Custom Hostnames) si les
+   domaines personnalisés doivent être vérifiés automatiquement (non branché ici :
+   connexion manuelle CNAME uniquement).
 
 Notes de compatibilité (vérifiées) :
 
-- `@cloudflare/next-on-pages` 1.13.16 exige Next `>= 14.3.0` (inexistant
-  en stable) : la version **1.13.15** est épinglée, compatible avec
-  Next 14.2.35. La 1.13.5 échoue au bundling du worker
-  (`Could not resolve "async_hooks"`) : ne pas redescendre.
-- Les 25 routes dynamiques (10 API + 15 pages, dont tout /dashboard/*
-  via le layout, /pos et /scanner) exportent
-  `export const runtime = "edge"` — exigé par l'adaptateur dès que
-  Supabase est configuré, sinon le build Cloudflare échoue avec
-  « routes were not configured to run with the Edge Runtime ».
-  Les pages clientes du dashboard (CRM, domaines, paiements) ne peuvent
-  pas l'exporter elles-mêmes (« use client ») : c'est le layout qui le porte.
-  `src/lib/crypto.ts` n'utilise que Web Crypto (`crypto.subtle`) et
-  `src/app/api/tickets/route.ts` utilise `crypto.randomUUID()` global :
-  aucun import `node:` ne subsiste dans `src/`.
-- L'adaptateur est marqué déprécié par Cloudflare au profit de
-  l'adaptateur OpenNext (`@opennextjs/cloudflare`) : si le projet migre
-  un jour vers Next 15+, c'est la voie recommandée. En l'état, la
-  configuration next-on-pages ci-dessus fonctionne et est vérifiée.
+- `@cloudflare/next-on-pages` 1.13.15 est épinglée, compatible avec Next 14.2.x (la
+  1.13.16 exige Next `>= 14.3.0` ; la 1.13.5 échoue au bundling du worker).
+- Les routes dynamiques exportent `export const runtime = "edge"` — exigé par
+  l'adaptateur dès que Supabase est configuré. Les pages clientes du dashboard ne
+  peuvent pas l'exporter elles-mêmes (« use client ») : c'est le layout qui le porte.
+- `src/lib/crypto.ts` n'utilise que Web Crypto (`crypto.subtle`) : aucun import `node:`
+  ne subsiste dans `src/`.
+- L'adaptateur est marqué déprécié par Cloudflare au profit d'OpenNext
+  (`@opennextjs/cloudflare`) : si le projet migre un jour vers Next 15+, c'est la voie
+  recommandée. En l'état, la configuration next-on-pages ci-dessus fonctionne et est
+  vérifiée en local.
 
 ## Identité, tarification et monétisation (À CONFIRMER)
 
-Refonte du 30 novembre 2026 : identité visuelle unifiée (tokens Tailwind
-`brand`/`ink`/`accent` dans `tailwind.config.ts`, classes partagées dans
-`globals.css`, monogramme typographique `src/components/Brand.tsx`),
-page d'accueil marketing reconstruite (hero, étapes, 4 modules, tarifs,
-FAQ) et tableau de bord soigné (premiers pas, vitrine, solde SMS réel).
+- **Nom commercial** : « Business OS » reste le nom de travail. Aucun nouveau nom, logo
+  ou slogan n'a été inventé. Le domaine principal reste à choisir.
+- **Tarification** : `src/lib/pricing.ts` définit les plans Starter, Growth et Business
+  (Pro), fonctionnalités boutique uniquement, sans SMS ni modules. Les prix sont `null`
+  et l'interface affiche « Prix à confirmer » — **Frederico doit renseigner les prix
+  réels en GHS et la période de facturation avant tout lancement public.**
+- **Paiement des abonnements (Paystack plateforme)** : le bouton « S'abonner » affiche
+  un message clair tant que le checkout n'est pas branché. Variables attendues (noms
+  uniquement, voir `.env.example`) : `PAYSTACK_PLATFORM_SECRET_KEY`,
+  `PAYSTACK_PLATFORM_PUBLIC_KEY`, `PAYSTACK_PLATFORM_WEBHOOK_SECRET`. Aucune clé n'est
+  écrite dans le code, aucun compte Paystack n'est créé ici : les clés sont à renseigner
+  par Frederico dans Cloudflare Pages (Production et Preview), puis le checkout + webhook
+  restent à brancher. Le booléen transmis au composant de tarification ne contient jamais
+  la clé elle-même.
+- **Aucun faux contenu** : pas de témoignage, pas de chiffre de clients ou de revenus,
+  pas de boutique inventée.
 
-- **Nom commercial** : « Business OS » reste le nom de travail. Aucun
-  nouveau nom, logo ou slogan n'a été inventé.
-- **Tarification** : `src/lib/pricing.ts` définit les plans « 1 module »,
-  « 2 modules » et « Pack complet » (100 SMS inclus par abonnement, comme
-  prévu initialement). Les prix sont `null` et l'interface affiche
-  « Prix à confirmer » — **Frederico doit renseigner les prix réels en GHS
-  et la période de facturation avant tout lancement public.**
-- **Paiement des abonnements (Paystack plateforme)** : le bouton
-  « S'abonner » affiche un message clair tant que le checkout n'est pas
-  branché. Variables attendues (noms uniquement, voir `.env.example`) :
-  `PAYSTACK_PLATFORM_SECRET_KEY`, `PAYSTACK_PLATFORM_PUBLIC_KEY`,
-  `PAYSTACK_PLATFORM_WEBHOOK_SECRET`. Aucune clé n'est écrite dans le code,
-  aucun compte Paystack n'est créé ici : les clés sont à renseigner par
-  Frederico dans Cloudflare Pages (Production et Preview), puis le
-  checkout + webhook restent à brancher. Le booléen transmis au composant
-  de tarification ne contient jamais la clé elle-même.
-- **Aucun faux contenu** : pas de témoignage, pas de chiffre de clients
-  ou de revenus, pas de boutique inventée. Quand Supabase est configuré
-  mais qu'aucune entreprise n'existe, les pages catalogue / avis /
-  événements guident vers la création au lieu d'afficher des données
-  d'exemple comme réelles (le mode démo sans Supabase garde ses données
-  « Exemple » étiquetées).
+## Crédits open-source (licences permissives vérifiées)
 
-## Ce qui manque pour être « 100 % fonctionnel en live »
+Aucun SaaS complet n'a été copié. La refonte s'appuie sur la pile déjà en place et sur
+des patterns UI légers adaptés au code existant ; **aucune nouvelle dépendance n'a été
+ajoutée** dans ce lot. Licences lues dans les `package.json` des paquets installés :
 
-Rien n'est en ligne, aucun compte n'a été créé. Frederico (ou l'équipe) doit
-fournir / configurer :
+| Élément | Version | Licence | Usage |
+| --- | --- | --- | --- |
+| Next.js | 14.2.x | MIT | Framework App Router, Edge Runtime |
+| React / React DOM | 18.3.x | MIT | Interface |
+| Tailwind CSS | 3.4.x | MIT | Tokens et utilitaires de style |
+| Lucide React | 0.441.x | ISC | Icônes |
+| Zod | 3.23.x | MIT | Validation des formulaires et API |
+| @supabase/supabase-js, @supabase/ssr | 2.45.x / 0.5.x | MIT | Auth, données, RLS |
+| @cloudflare/next-on-pages | 1.13.15 | MIT | Adaptateur Cloudflare Pages |
 
-- [ ] Projet Supabase créé + migration SQL appliquée + URL / clés dans `.env.local`.
-- [ ] `ENCRYPTION_KEY` secrète (générée, jamais partagée en clair).
-- [ ] Compte Paystack **plateforme** (abonnements, SMS, domaines) + clés + webhook.
-- [ ] Comptes passerelles **marchands** (Paystack / Stripe / Flutterwave) — saisis
-      par chaque marchand dans `/dashboard/settings/payments`, jamais inventés.
-- [ ] Compte SMS Arkesel ou mNotify + clé API + sender ID.
-- [ ] Compte registrar (Porkbun ou Dynadot) + clés API, taux USD/GHS réel.
-- [ ] Bucket Cloudflare R2 + clés S3 + URL publique.
-- [ ] Domaine principal réel (ex. `app.monsaas.com`) + DNS, et Cloudflare for
-      SaaS pour les domaines personnalisés.
-- [ ] Vrais numéros WhatsApp / Mobile Money des marchands, vrais vendeurs,
-      vrais produits — aucune donnée réelle n'est présente dans ce scaffold.
-- [ ] Implémentation à compléter : checkout réel, sauvegarde des
-      `payment_settings` marchands, file d'attente hors-ligne IndexedDB
-      du POS, impression thermique, campagnes SMS, achat de domaine
-      automatisé (les interfaces sont prêtes, les appels externes
-      lèvent une erreur propre tant que les clés manquent). Le scanner
-      QR (`html5-qrcode`) et la file hors-ligne de base sont en place.
-- [ ] Déploiement Cloudflare Pages : dépôt GitHub + projet Pages +
-      variables d'environnement + flag `nodejs_compat` (voir section
-      Déploiement ci-dessus). Build adaptateur vérifié en local.
+Éléments évalués et **écartés** :
+
+- **Medusa / Saleor (SaaS e-commerce complets)** — trop lourds, architecture propre
+  (base, files, workers) incompatible avec l'architecture multi-tenant Edge / RLS déjà
+  en place ; les réécrire aurait coûté plus cher que la refonte ciblée. Non copiés.
+- **shadcn/ui (MIT, composants Radix)** — non adopté : aurait exigé les primitives
+  Radix, une reconfiguration Tailwind et des composants clients supplémentaires, sans
+  gain net face au système de design déjà centralisé (tokens + classes partagées) et
+  sans bénéfice prouvé sur le Edge Runtime. Patterns de formulaires et de cartes
+  conservés dans le code propre du projet.
+- **Figma** — aucun fichier ni lien fourni, aucun connecteur disponible : aucune
+  maquette importée, aucun plugin ni export utilisé. Le système de design ci-dessus
+  tient lieu de maquette dans le code (voir section dédiée).
+- **Aucune bibliothèque de télémétrie, aucun code non vérifié, aucun secret** n'a été
+  ajouté. Les dépendances `html5-qrcode`, `qrcode` et `@types/qrcode` (scanner et
+  billets supprimés) ont été retirées de `package.json`.
+
+## Ce qui reste non branché (honnête)
+
+- [ ] Migration 0003 à appliquer manuellement dans l'éditeur SQL Supabase (ordre 0001,
+      0002, 0003).
+- [ ] `ENCRYPTION_KEY` à définir dans Cloudflare Pages (Production + Preview) avant tout
+      enregistrement de clé marchande.
+- [ ] Nom commercial définitif et domaine principal à choisir.
+- [ ] Compte Paystack **plateforme** + clés + checkout d'abonnement à brancher.
+- [ ] Adaptateurs Stripe / Flutterwave marchands (affichés « intégration à venir »).
+- [ ] Upload d'images R2 (seules des URL sont stockées pour l'instant).
+- [ ] Achat de domaine automatique et vérification DNS automatique (connexion manuelle
+      CNAME uniquement).
+- [ ] SMS / campagnes (supprimés du code, non branchés).
+- [ ] Première vraie boutique à créer (avec un compte connecté), puis vérification en
+      ligne : tableau de bord, apparence, lien de confirmation e-mail, paiement Paystack
+      marchand en conditions réelles.
+- [ ] Vrais numéros WhatsApp / Mobile Money des vendeurs, vrais produits — aucune donnée
+      réelle n'est présente dans ce code.

@@ -1,8 +1,8 @@
-// Helpers partagés : panier, reçu, WhatsApp / livreur, GPS, bénéfice net.
+// Helpers partagés : panier, reçu, WhatsApp / livreur, GPS.
 // Fonctions pures, sans accès réseau ni secret.
 
 import { formatCurrency } from "./currency";
-import type { CustomerGps, Expense, Order, OrderItem } from "./types";
+import type { CustomerGps, Order, OrderItem } from "./types";
 
 export function generateOrderNumber(): string {
   const random = Math.floor(1000 + Math.random() * 9000);
@@ -37,7 +37,12 @@ export function parseGpsText(value: string): CustomerGps | null {
 export function paymentStatusLabel(order: Order, currency: string): string {
   return order.payment_status === "paid"
     ? "DÉJÀ PAYÉ"
-    : `À ENCAISSER EN CASH : ${formatCurrency(order.total_amount, currency as "GHS")}`;
+    : `À ENCAISSER : ${formatCurrency(order.total_amount, currency as "GHS")}`;
+}
+
+/** Libellé d'un article, variante comprise. */
+export function orderItemLabel(item: OrderItem): string {
+  return item.variant_name ? `${item.name} — ${item.variant_name}` : item.name;
 }
 
 /** Message "Envoyer au livreur (WhatsApp)" — nom, téléphone, statut, lien GPS. */
@@ -49,14 +54,14 @@ export function buildRiderMessage(order: Order, businessName: string, currency: 
     `Téléphone : ${order.customer_phone ?? "non renseigné"}`,
     order.payment_status === "paid"
       ? "Paiement : DÉJÀ PAYÉ"
-      : `Paiement : À ENCAISSER EN CASH : ${formatCurrency(order.total_amount, currency as "GHS")}`,
+      : `Paiement : À ENCAISSER : ${formatCurrency(order.total_amount, currency as "GHS")}`,
   ];
   if (order.delivery_location) lines.push(`Adresse : ${order.delivery_location}`);
   const maps = googleMapsLink(order.customer_gps);
   if (maps) lines.push(`Position GPS : ${maps}`);
   lines.push("Articles :");
   for (const item of order.items) {
-    lines.push(`- ${item.name} × ${item.quantity} — ${formatCurrency(item.unit_price * item.quantity, currency as "GHS")}`);
+    lines.push(`- ${orderItemLabel(item)} × ${item.quantity} — ${formatCurrency(item.unit_price * item.quantity, currency as "GHS")}`);
   }
   lines.push(`Total : ${formatCurrency(order.total_amount, currency as "GHS")}`);
   return lines.join("\n");
@@ -85,47 +90,12 @@ export function buildReceiptMessage(
     "Articles :",
   ];
   for (const item of order.items) {
-    lines.push(`- ${item.name} × ${item.quantity} — ${formatCurrency(item.unit_price * item.quantity, currency as "GHS")}`);
+    lines.push(`- ${orderItemLabel(item)} × ${item.quantity} — ${formatCurrency(item.unit_price * item.quantity, currency as "GHS")}`);
   }
   lines.push(`Total : ${formatCurrency(order.total_amount, currency as "GHS")}`);
   lines.push(`Paiement : ${order.payment_method} — ${order.payment_status === "paid" ? "payé" : "en attente de validation"}`);
   lines.push(`Vérifier ce reçu : ${verifyUrl}`);
   return lines.join("\n");
-}
-
-/** Message de relance poli pour un crédit arrivé à échéance (brouillon, jamais envoyé ici). */
-export function buildCreditReminderMessage(
-  order: Order,
-  businessName: string,
-  currency: string,
-): string {
-  return [
-    `Bonjour ${order.customer_name},`,
-    `Petit rappel aimable de ${businessName} : votre commande ${order.order_number} de ${formatCurrency(order.total_amount, currency as "GHS")} arrive à échéance le ${order.due_date ?? "date à confirmer"}.`,
-    "Merci de nous confirmer votre règlement. Bonne journée !",
-  ].join("\n");
-}
-
-/**
- * Bénéfice net réel : (ventes payées − prix d'achat des articles vendus) − dépenses.
- * Les ventes à crédit non payées ne comptent pas tant qu'elles ne sont pas payées.
- * Équivalent local de la fonction SQL daily_net_profit() (voir migration 0001).
- */
-export function computeNetProfit(
-  orders: Pick<Order, "payment_status" | "items">[],
-  expenses: Pick<Expense, "amount">[],
-): { grossProfit: number; expensesTotal: number; netProfit: number; salesTotal: number } {
-  let grossProfit = 0;
-  let salesTotal = 0;
-  for (const order of orders) {
-    if (order.payment_status !== "paid") continue;
-    for (const item of order.items as OrderItem[]) {
-      salesTotal += item.quantity * item.unit_price;
-      grossProfit += item.quantity * (item.unit_price - (item.unit_cost_price ?? 0));
-    }
-  }
-  const expensesTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
-  return { grossProfit, expensesTotal, netProfit: grossProfit - expensesTotal, salesTotal };
 }
 
 export function isSameDay(isoDate: string, day: Date = new Date()): boolean {
@@ -135,42 +105,4 @@ export function isSameDay(isoDate: string, day: Date = new Date()): boolean {
     d.getMonth() === day.getMonth() &&
     d.getDate() === day.getDate()
   );
-}
-
-/** Message SMS d'invitation à laisser un avis (brouillon préparé, jamais envoyé ici). */
-export function buildReviewInviteMessage(businessName: string, reviewUrl: string): string {
-  return `Bonjour, merci pour votre visite chez ${businessName} ! Dites-nous comment ça s'est passé en 10 secondes : ${reviewUrl} Merci !`;
-}
-
-/** Message avec le lien du billet numérique (brouillon préparé, jamais envoyé ici). */
-export function buildTicketMessage(
-  businessName: string,
-  eventTitle: string,
-  ticketType: string,
-  amountLabel: string,
-  ticketUrl: string,
-  qrToken: string,
-): string {
-  return [
-    `Votre billet — ${eventTitle} (${businessName})`,
-    `Catégorie : ${ticketType} — ${amountLabel}`,
-    `Code de vérification : ${qrToken}`,
-    `Billet numérique : ${ticketUrl}`,
-    "Présentez ce billet à l'entrée, il sera scanné.",
-  ].join("\n");
-}
-
-/** Extrait le qr_token d'un texte scanné : token brut ou URL /tickets/<token>. */
-export function extractQrToken(scanned: string): string {
-  const value = scanned.trim();
-  if (!value) return value;
-  try {
-    const url = new URL(value);
-    const parts = url.pathname.split("/").filter(Boolean);
-    const idx = parts.indexOf("tickets");
-    if (idx >= 0 && parts[idx + 1]) return decodeURIComponent(parts[idx + 1]);
-    return parts[parts.length - 1] ?? value;
-  } catch {
-    return value;
-  }
 }

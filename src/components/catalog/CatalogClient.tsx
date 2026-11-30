@@ -3,9 +3,9 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { formatCurrency } from "@/lib/currency";
-import { buildRiderMessage, googleMapsLink, whatsappShareLink } from "@/lib/shop-helpers";
+import { buildRiderMessage, googleMapsLink, orderItemLabel, whatsappShareLink } from "@/lib/shop-helpers";
 import { createClient } from "@/lib/supabase/browser";
-import { isLowStock, isOutOfStock, type Order, type PaymentSettingsPublic, type Product, type PublicProduct } from "@/lib/types";
+import { isLowStock, isOutOfStock, type Category, type Order, type PaymentSettingsPublic, type Product, type ProductVariant, type PublicProduct } from "@/lib/types";
 import { productSchema } from "@/lib/validation";
 
 type ProductRow = Product | PublicProduct;
@@ -15,6 +15,7 @@ interface CatalogClientProps {
   businessName: string;
   currency: string;
   initialProducts: ProductRow[];
+  initialCategories: Category[];
   initialOrders: Order[];
   isOwner: boolean;
   configured: boolean;
@@ -30,43 +31,65 @@ const emptyForm = {
   low_stock_threshold: "5",
   image_url: "",
   is_active: true,
+  category_id: "",
+  publish_to_catalog: false,
 };
+
+const emptyVariant = { name: "", price: "", stock_quantity: "0" };
 
 function productHasCost(product: ProductRow): product is Product {
   return "cost_price" in product;
 }
+
+const PRODUCT_COLUMNS_OWNER =
+  "id, business_id, name, description, price, cost_price, stock_quantity, low_stock_threshold, image_url, is_active, category_id, variants, publish_to_catalog";
+const PRODUCT_COLUMNS_PUBLIC =
+  "id, business_id, name, description, price, stock_quantity, low_stock_threshold, image_url, is_active, category_id, variants, publish_to_catalog";
 
 export function CatalogClient({
   businessId,
   businessName,
   currency,
   initialProducts,
+  initialCategories,
   initialOrders,
   isOwner,
   configured,
   paymentSettings,
 }: CatalogClientProps) {
   const [products, setProducts] = useState<ProductRow[]>(initialProducts);
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "low" | "out" | "inactive">("all");
+  const [filter, setFilter] = useState<"all" | "low" | "out" | "inactive" | "catalog">("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [variants, setVariants] = useState<typeof emptyVariant[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [validatingId, setValidatingId] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [categoryMessage, setCategoryMessage] = useState<string | null>(null);
+
+  const categoryNameById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.name])),
+    [categories],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
       if (q && !p.name.toLowerCase().includes(q) && !(p.description ?? "").toLowerCase().includes(q)) return false;
+      if (categoryFilter !== "all" && p.category_id !== categoryFilter) return false;
       if (filter === "low") return isLowStock(p) && !isOutOfStock(p);
       if (filter === "out") return isOutOfStock(p);
       if (filter === "inactive") return !p.is_active;
+      if (filter === "catalog") return p.publish_to_catalog;
       return true;
     });
-  }, [products, search, filter]);
+  }, [products, search, filter, categoryFilter]);
 
   function startEdit(product: ProductRow) {
     setEditingId(product.id);
@@ -79,19 +102,30 @@ export function CatalogClient({
       low_stock_threshold: String(product.low_stock_threshold),
       image_url: product.image_url ?? "",
       is_active: product.is_active,
+      category_id: product.category_id ?? "",
+      publish_to_catalog: product.publish_to_catalog,
     });
+    setVariants(
+      product.variants.map((v: ProductVariant) => ({
+        name: v.name,
+        price: String(v.price),
+        stock_quantity: String(v.stock_quantity),
+      })),
+    );
     setFormError(null);
   }
 
   function startCreate() {
     setEditingId("new");
     setForm(emptyForm);
+    setVariants([]);
     setFormError(null);
   }
 
   function cancelEdit() {
     setEditingId(null);
     setForm(emptyForm);
+    setVariants([]);
     setFormError(null);
   }
 
@@ -99,6 +133,13 @@ export function CatalogClient({
     event.preventDefault();
     setFormError(null);
     setMessage(null);
+    const parsedVariants = variants
+      .filter((v) => v.name.trim() !== "")
+      .map((v) => ({
+        name: v.name.trim(),
+        price: Number(v.price),
+        stock_quantity: Number(v.stock_quantity),
+      }));
     const parsed = productSchema.safeParse({
       name: form.name,
       description: form.description,
@@ -108,6 +149,9 @@ export function CatalogClient({
       low_stock_threshold: Number(form.low_stock_threshold),
       image_url: form.image_url,
       is_active: form.is_active,
+      category_id: form.category_id === "" ? null : form.category_id,
+      variants: parsedVariants,
+      publish_to_catalog: form.publish_to_catalog,
     });
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? "Données invalides.");
@@ -117,8 +161,6 @@ export function CatalogClient({
     setSaving(true);
     try {
       if (!configured) {
-        const now = new Date().toISOString();
-        void now;
         if (editingId === "new") {
           const created: Product = {
             id: `exemple-${Date.now()}`,
@@ -131,6 +173,9 @@ export function CatalogClient({
             low_stock_threshold: values.low_stock_threshold,
             image_url: values.image_url || null,
             is_active: values.is_active,
+            category_id: values.category_id ?? null,
+            variants: values.variants ?? [],
+            publish_to_catalog: values.publish_to_catalog ?? false,
           };
           setProducts((prev) => [created, ...prev]);
           setMessage("Produit ajouté en mode Exemple uniquement — il ne sera pas enregistré sans Supabase.");
@@ -147,6 +192,9 @@ export function CatalogClient({
                     low_stock_threshold: values.low_stock_threshold,
                     image_url: values.image_url || null,
                     is_active: values.is_active,
+                    category_id: values.category_id ?? null,
+                    variants: values.variants ?? [],
+                    publish_to_catalog: values.publish_to_catalog ?? false,
                     ...(productHasCost(p) && isOwner ? { cost_price: values.cost_price ?? null } : {}),
                   }
                 : p,
@@ -168,10 +216,11 @@ export function CatalogClient({
         low_stock_threshold: values.low_stock_threshold,
         image_url: values.image_url || null,
         is_active: values.is_active,
+        category_id: values.category_id ?? null,
+        variants: values.variants ?? [],
+        publish_to_catalog: values.publish_to_catalog ?? false,
       };
-      const columns = isOwner
-        ? "id, business_id, name, description, price, cost_price, stock_quantity, low_stock_threshold, image_url, is_active"
-        : "id, business_id, name, description, price, stock_quantity, low_stock_threshold, image_url, is_active";
+      const columns = isOwner ? PRODUCT_COLUMNS_OWNER : PRODUCT_COLUMNS_PUBLIC;
       if (editingId === "new") {
         const { data, error } = await supabase.from("products").insert(payload).select(columns).single();
         if (error) throw new Error(error.message);
@@ -215,12 +264,62 @@ export function CatalogClient({
     setMessage("Produit supprimé.");
   }
 
+  async function onCreateCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCategoryMessage(null);
+    if (!configured) {
+      setCategoryMessage("Supabase n'est pas configuré : la catégorie ne sera pas enregistrée.");
+      return;
+    }
+    try {
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newCategoryName }),
+      });
+      const data = (await res.json()) as { category?: Category; error?: string };
+      if (!res.ok) {
+        setCategoryMessage(data.error ?? "Création impossible.");
+        return;
+      }
+      if (data.category) setCategories((prev) => [...prev, data.category as Category]);
+      setNewCategoryName("");
+      setCategoryMessage("Catégorie ajoutée.");
+    } catch {
+      setCategoryMessage("Création impossible (réseau).");
+    }
+  }
+
+  async function onDeleteCategory(category: Category) {
+    if (!window.confirm(`Supprimer la catégorie « ${category.name} » ? Les produits garderont leur prix, sans catégorie.`)) return;
+    if (!configured) {
+      setCategories((prev) => prev.filter((c) => c.id !== category.id));
+      return;
+    }
+    try {
+      const res = await fetch("/api/categories", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: category.id }),
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setCategoryMessage(data.error ?? "Suppression impossible.");
+        return;
+      }
+      setCategories((prev) => prev.filter((c) => c.id !== category.id));
+      setProducts((prev) => prev.map((p) => (p.category_id === category.id ? { ...p, category_id: null } : p)));
+      setCategoryMessage("Catégorie supprimée.");
+    } catch {
+      setCategoryMessage("Suppression impossible (réseau).");
+    }
+  }
+
   async function validatePayment(order: Order) {
     setValidatingId(order.id);
     setMessage(null);
     try {
       if (!configured) {
-        // Simulation du trigger SQL : passage à "paid" déduit le stock localement.
         setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, payment_status: "paid" as const } : o)));
         setProducts((prev) =>
           prev.map((p) => {
@@ -242,7 +341,6 @@ export function CatalogClient({
         .eq("business_id", businessId);
       if (error) throw new Error(error.message);
       setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, payment_status: "paid" as const } : o)));
-      // Relecture du stock (le trigger SQL l'a déduit côté serveur).
       const { data } = await supabase
         .from("products")
         .select("id, stock_quantity")
@@ -261,6 +359,39 @@ export function CatalogClient({
 
   return (
     <div className="space-y-6">
+      <section aria-label="Catégories" className="card space-y-3">
+        <h2 className="text-lg font-bold">Catégories</h2>
+        <p className="text-sm text-neutral-600">
+          Les catégories organisent votre boutique et le catalogue central. Un produit sans catégorie reste vendable.
+        </p>
+        <form onSubmit={onCreateCategory} className="flex flex-col gap-3 sm:flex-row">
+          <input
+            aria-label="Nom de la nouvelle catégorie"
+            className="input sm:flex-1"
+            value={newCategoryName}
+            onChange={(e) => setNewCategoryName(e.target.value)}
+            placeholder="Ex. Vêtements, Beauté, Épicerie…"
+            required
+          />
+          <button type="submit" className="btn-secondary">Ajouter la catégorie</button>
+        </form>
+        {categoryMessage && <p role="status" className="text-sm text-neutral-600">{categoryMessage}</p>}
+        {categories.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {categories.map((category) => (
+              <li key={category.id} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1.5 text-sm">
+                {category.name}
+                {isOwner && (
+                  <button type="button" aria-label={`Supprimer ${category.name}`} className="font-bold text-red-700" onClick={() => void onDeleteCategory(category)}>
+                    ×
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section aria-label="Produits" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -285,11 +416,18 @@ export function CatalogClient({
             onChange={(e) => setSearch(e.target.value)}
             className="input sm:flex-1"
           />
+          <select aria-label="Filtrer par catégorie" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="input sm:w-56">
+            <option value="all">Toutes les catégories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
           <select aria-label="Filtrer les produits" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="input sm:w-56">
             <option value="all">Tous les produits</option>
             <option value="low">Stock bas</option>
             <option value="out">Rupture de stock</option>
             <option value="inactive">Inactifs</option>
+            <option value="catalog">Publiés au catalogue central</option>
           </select>
         </div>
 
@@ -309,6 +447,15 @@ export function CatalogClient({
             <div>
               <label className="label" htmlFor="product-description">Description</label>
               <textarea id="product-description" rows={3} className="input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            </div>
+            <div>
+              <label className="label" htmlFor="product-category">Catégorie</label>
+              <select id="product-category" className="input" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}>
+                <option value="">Sans catégorie</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -331,12 +478,42 @@ export function CatalogClient({
               </div>
             </div>
             <div>
-              <label className="label" htmlFor="product-image">URL de la photo (Cloudflare R2)</label>
+              <label className="label" htmlFor="product-image">URL de la photo (l&apos;envoi d&apos;images n&apos;est pas encore branché)</label>
               <input id="product-image" type="url" className="input" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://…" />
             </div>
+
+            <fieldset className="space-y-3">
+              <legend className="label">Variantes simples (facultatif)</legend>
+              <p className="text-sm text-neutral-600">
+                Exemple : taille, parfum, format. Chaque variante a son prix et son stock. L&apos;acheteur choisit sur la vitrine.
+              </p>
+              {variants.map((variant, index) => (
+                <div key={index} className="grid grid-cols-[1fr_90px_80px_auto] gap-2">
+                  <input aria-label="Nom de la variante" className="input" value={variant.name} onChange={(e) => setVariants((prev) => prev.map((v, i) => (i === index ? { ...v, name: e.target.value } : v)))} placeholder="Nom" />
+                  <input aria-label="Prix de la variante" type="number" min="0" step="0.01" className="input" value={variant.price} onChange={(e) => setVariants((prev) => prev.map((v, i) => (i === index ? { ...v, price: e.target.value } : v)))} placeholder="Prix" />
+                  <input aria-label="Stock de la variante" type="number" min="0" step="1" className="input" value={variant.stock_quantity} onChange={(e) => setVariants((prev) => prev.map((v, i) => (i === index ? { ...v, stock_quantity: e.target.value } : v)))} placeholder="Stock" />
+                  <button type="button" aria-label="Retirer cette variante" className="btn-secondary" onClick={() => setVariants((prev) => prev.filter((_, i) => i !== index))}>
+                    ×
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="btn-secondary" onClick={() => setVariants((prev) => [...prev, { ...emptyVariant }])}>
+                Ajouter une variante
+              </button>
+            </fieldset>
+
             <label className="flex min-h-[48px] items-center gap-3 text-sm font-medium">
               <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-5 w-5" />
               Produit actif (visible dans la boutique)
+            </label>
+            <label className="flex min-h-[48px] items-start gap-3 text-sm font-medium">
+              <input type="checkbox" checked={form.publish_to_catalog} onChange={(e) => setForm({ ...form, publish_to_catalog: e.target.checked })} className="mt-1 h-5 w-5" />
+              <span>
+                Publier ce produit au catalogue central (/catalogue)
+                <span className="block font-normal text-neutral-600">
+                  Volontaire, retirable à tout moment. Le produit reste dans votre boutique dans tous les cas.
+                </span>
+              </span>
             </label>
             {formError && (
               <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
@@ -373,7 +550,13 @@ export function CatalogClient({
                       )}
                     </p>
                     <p className="mt-1 text-sm text-neutral-600">
+                      {product.category_id && categoryNameById.get(product.category_id) && (
+                        <span>Catégorie : {categoryNameById.get(product.category_id)} — </span>
+                      )}
                       Stock : {product.stock_quantity} — seuil : {product.low_stock_threshold}
+                      {product.variants.length > 0 && (
+                        <span> — Variantes : {product.variants.map((v) => `${v.name} (${formatCurrency(v.price, currency as "GHS")}, ${v.stock_quantity})`).join(", ")}</span>
+                      )}
                       {isOutOfStock(product) && (
                         <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Rupture</span>
                       )}
@@ -382,6 +565,9 @@ export function CatalogClient({
                       )}
                       {!product.is_active && (
                         <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">Inactif</span>
+                      )}
+                      {product.publish_to_catalog && (
+                        <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-800">Catalogue central</span>
                       )}
                     </p>
                   </div>
@@ -412,8 +598,10 @@ export function CatalogClient({
                 ? "Mobile Money direct / Cash — validation manuelle"
                 : paymentSettings.provider === "cash"
                   ? "Cash — validation manuelle"
-                  : `${paymentSettings.provider} — automatique (webhook)`
-              : "non configuré — à définir dans Paramètres &gt; Paiements."}
+                  : paymentSettings.provider === "paystack"
+                    ? "Paystack — paiement en ligne vérifié par webhook"
+                    : `${paymentSettings.provider} — intégration à venir, validation manuelle pour l'instant`
+              : "non configuré — à définir dans Paramètres > Paiements."}
           </p>
         </div>
         {orders.length === 0 ? (
@@ -432,13 +620,13 @@ export function CatalogClient({
                         {order.order_number} — {order.customer_name}
                       </p>
                       <p className="text-sm text-neutral-600">
-                        {order.source === "shop" ? "Boutique en ligne" : "Caisse POS"} · {order.payment_method} ·{" "}
+                        Boutique en ligne · {order.payment_method} ·{" "}
                         {order.payment_status === "paid" ? "Payé" : order.payment_status === "failed" ? "Échec" : "En attente"}
                       </p>
                       <ul className="mt-2 space-y-1 text-sm">
                         {order.items.map((item, i) => (
                           <li key={i}>
-                            {item.name} × {item.quantity} — {formatCurrency(item.unit_price * item.quantity, currency as "GHS")}
+                            {orderItemLabel(item)} × {item.quantity} — {formatCurrency(item.unit_price * item.quantity, currency as "GHS")}
                           </li>
                         ))}
                       </ul>
@@ -450,7 +638,6 @@ export function CatalogClient({
                           Ouvrir la position GPS sur Google Maps
                         </a>
                       )}
-                      {order.due_date && <p className="text-sm text-neutral-600">Échéance (crédit) : {order.due_date}</p>}
                     </div>
                     <div className="flex flex-col gap-2">
                       {order.payment_status === "pending" && (order.payment_method === "momo" || order.payment_method === "cash") && (

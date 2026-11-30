@@ -26,7 +26,7 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Rafraîchit la session ; ne redirige pas ici — c'est le middleware
-  // principal (src/middleware.ts) qui protège /dashboard et /pos.
+  // principal (src/middleware.ts) qui protège /dashboard.
   await supabase.auth.getUser();
 
   return supabaseResponse;

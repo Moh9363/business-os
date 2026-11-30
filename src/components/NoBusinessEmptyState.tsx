@@ -20,7 +20,7 @@ export function NoBusinessEmptyState({
       <p className="mx-auto max-w-md text-sm leading-relaxed text-neutral-600">{description}</p>
       <div className="flex flex-col justify-center gap-3 pt-1 sm:flex-row">
         <Link href="/dashboard/new" className="btn-primary">
-          Créer mon entreprise
+          Créer ma boutique
         </Link>
         <Link href="/dashboard" className="btn-secondary">
           Retour au tableau de bord

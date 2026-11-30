@@ -3,9 +3,9 @@ import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Business OS — Catalogue, caisse POS, avis et billetterie",
+  title: "Business OS — Votre propre boutique en ligne",
   description:
-    "Plateforme SaaS modulaire pour PME : catalogue e-commerce, caisse POS, avis Google Maps et billetterie. Pensée pour le Ghana, prête pour l'international.",
+    "Plateforme SaaS de boutiques indépendantes : catalogue, commandes, paiements et livraison à vous, avec un catalogue central de découverte en publication volontaire. Accra d'abord, prête pour l'international.",
   manifest: "/manifest.webmanifest",
 };
 

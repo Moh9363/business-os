@@ -21,7 +21,7 @@ function isMainDomain(hostname: string): boolean {
 
 /**
  * Middleware multi-domaine :
- * - Domaine principal : comportement normal + protection /dashboard et /pos
+ * - Domaine principal : comportement normal + protection /dashboard
  *   (redirection vers /login si l'utilisateur n'est pas connecté — la session
  *   est rafraîchie par updateSession ; la vérification d'authentification
  *   définitive a lieu dans les layouts, qui lisent la session serveur).
@@ -29,10 +29,6 @@ function isMainDomain(hostname: string): boolean {
  *   (chez-akua.com) : réécriture interne vers /sites/[domain]/* sans
  *   changer la barre d'adresse. La résolution slug/domaine -> business_id
  *   se fait dans la page sites/[domain] via Supabase (service_role).
- *   (Le cahier des charges nommait cette cible /_sites/[domain] ; un dossier
- *   préfixé "_" n'étant pas routable dans Next.js — vérifié : 404 — la
- *   route servie est /sites/[domain], le fichier _sites est conservé
- *   pour l'arborescence et partage le même contenu.)
  */
 export async function middleware(request: NextRequest) {
   const response = await updateSession(request);
@@ -47,7 +43,6 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/auth/") ||
     pathname.startsWith("/_next/") ||
     pathname.startsWith("/sites/") ||
-    pathname.startsWith("/_sites/") ||
     pathname.includes(".")
   ) {
     return response;

@@ -1,14 +1,14 @@
 "use client";
 
-import { CalendarDays, Home, Settings, Store, Users } from "lucide-react";
+import { Globe, Home, Settings, Store, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV = [
   { href: "/dashboard", label: "Accueil", icon: Home },
   { href: "/dashboard/catalog", label: "Catalogue", icon: Store },
-  { href: "/dashboard/events", label: "Événements", icon: CalendarDays },
-  { href: "/dashboard/crm", label: "Clients", icon: Users },
+  { href: "/dashboard/clients", label: "Clients", icon: Users },
+  { href: "/dashboard/domains", label: "Domaines", icon: Globe },
   { href: "/dashboard/settings/payments", label: "Réglages", icon: Settings },
 ];
 

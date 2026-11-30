@@ -1,15 +1,21 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { ConfigWarning } from "@/components/ConfigWarning";
 import { ShopClient } from "@/components/shop/ShopClient";
 import { ShopHeader } from "@/components/shop/ShopHeader";
 import {
   EXAMPLE_BUSINESS,
+  EXAMPLE_CATEGORIES,
+  EXAMPLE_DELIVERY_ZONES,
   EXAMPLE_PAYMENT_SETTINGS,
   EXAMPLE_PRODUCTS,
 } from "@/lib/demo-data";
 import {
   getBusinessBySlugPublic,
   getPaymentSettingsPublic,
+  getPublicCategories,
+  getPublicDeliveryZones,
   getPublicProducts,
 } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
@@ -20,13 +26,34 @@ import type { PublicProduct } from "@/lib/types";
 // Données via service_role, colonnes publiques uniquement (jamais cost_price,
 // jamais de clé secrète). Sans Supabase configuré : boutique d'exemple.
 
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const slug = decodeURIComponent(params.slug);
+  const business = isSupabaseConfigured() ? await getBusinessBySlugPublic(slug) : null;
+  if (!business) {
+    return { title: `Boutique — Business OS` };
+  }
+  return {
+    title: `${business.name} — Business OS`,
+    description: business.tagline ?? `Boutique en ligne de ${business.name}. Commandez et payez à la livraison ou par Mobile Money.`,
+    openGraph: {
+      title: business.name,
+      description: business.tagline ?? undefined,
+      images: business.banner_url ? [business.banner_url] : business.logo_url ? [business.logo_url] : undefined,
+      type: "website",
+    },
+  };
+}
+
 export default async function ShopPage({ params }: { params: { slug: string } }) {
   const slug = decodeURIComponent(params.slug);
   const configured = isSupabaseConfigured();
+  const host = headers().get("host") ?? "localhost:3000";
+  const shareUrl = `https://${host}/shop/${encodeURIComponent(slug)}`;
 
   if (!configured) {
     const demoProducts: PublicProduct[] = EXAMPLE_PRODUCTS.filter((p) => p.is_active).map((p) => ({
       id: p.id,
+      business_id: p.business_id,
       name: p.name,
       description: p.description,
       price: p.price,
@@ -34,6 +61,9 @@ export default async function ShopPage({ params }: { params: { slug: string } })
       low_stock_threshold: p.low_stock_threshold,
       image_url: p.image_url,
       is_active: p.is_active,
+      category_id: p.category_id,
+      variants: p.variants,
+      publish_to_catalog: p.publish_to_catalog,
     }));
     return (
       <main className="mx-auto max-w-3xl px-4 py-8">
@@ -45,13 +75,18 @@ export default async function ShopPage({ params }: { params: { slug: string } })
           <ConfigWarning message="Supabase n'est pas configuré : le catalogue, le panier et la commande ci-dessous fonctionnent en mode Exemple uniquement." />
         </div>
         <div className="mt-6">
-          <ShopClient
-            business={{ ...EXAMPLE_BUSINESS, slug }}
-            products={demoProducts}
-            paymentSettings={EXAMPLE_PAYMENT_SETTINGS}
-            configured={false}
-            slug={slug}
-          />
+          <ShopHeader business={{ ...EXAMPLE_BUSINESS, slug }} shareUrl={shareUrl} />
+          <div className="mt-6">
+            <ShopClient
+              business={{ ...EXAMPLE_BUSINESS, slug }}
+              products={demoProducts}
+              categories={EXAMPLE_CATEGORIES}
+              zones={EXAMPLE_DELIVERY_ZONES}
+              paymentSettings={EXAMPLE_PAYMENT_SETTINGS}
+              configured={false}
+              slug={slug}
+            />
+          </div>
         </div>
       </main>
     );
@@ -74,6 +109,8 @@ export default async function ShopPage({ params }: { params: { slug: string } })
 
   const products = await getPublicProducts(business.id);
   const paymentSettings = await getPaymentSettingsPublic(business.id);
+  const categories = await getPublicCategories(business.id);
+  const zones = await getPublicDeliveryZones(business.id);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
@@ -81,11 +118,13 @@ export default async function ShopPage({ params }: { params: { slug: string } })
         className="shop-theme"
         style={shopThemeStyle(business.primary_color) as React.CSSProperties}
       >
-        <ShopHeader business={business} />
+        <ShopHeader business={business} shareUrl={shareUrl} />
         <div className="mt-6">
           <ShopClient
             business={business}
             products={products}
+            categories={categories}
+            zones={zones}
             paymentSettings={paymentSettings}
             configured
             slug={slug}

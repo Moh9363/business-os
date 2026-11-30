@@ -4,9 +4,9 @@ import { AuthForm } from "@/components/AuthForm";
 export default function RegisterPage() {
   return (
     <div>
-      <h1 className="text-2xl font-bold">Créer mon entreprise</h1>
+      <h1 className="text-2xl font-bold">Créer ma boutique</h1>
       <p className="mt-1 text-sm text-neutral-600">
-        Créez votre compte, puis configurez votre entreprise, vos modules et vos moyens de paiement.
+        Créez votre compte, puis votre boutique, vos produits et vos moyens de paiement.
       </p>
       <div className="mt-6">
         <AuthForm mode="register" />

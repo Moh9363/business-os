@@ -22,8 +22,8 @@ export default async function AppearanceSettingsPage() {
           </p>
         </div>
         <NoBusinessEmptyState
-          title="Aucune entreprise pour ce compte"
-          description="Créez votre entreprise pour personnaliser l'apparence de votre vitrine : elle apparaîtra ici, avec vos couleurs et votre slogan."
+          title="Aucune boutique pour ce compte"
+          description="Créez votre boutique pour personnaliser l'apparence de votre vitrine : elle apparaîtra ici, avec vos couleurs et votre slogan."
         />
       </div>
     );
@@ -40,7 +40,7 @@ export default async function AppearanceSettingsPage() {
         </div>
         <div className="card">
           <p className="text-sm text-neutral-600">
-            L’apparence de la boutique est réservée au patron de l’entreprise. Demandez-lui de
+            L’apparence de la boutique est réservée au propriétaire de la boutique. Demandez-lui de
             modifier ces réglages.
           </p>
         </div>

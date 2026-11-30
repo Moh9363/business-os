@@ -9,7 +9,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">
           <Brand />
           <nav aria-label="Navigation principale" className="hidden items-center gap-6 text-sm font-medium text-neutral-700 sm:flex">
-            <Link href="/#modules" className="hover:text-brand-700">Modules</Link>
+            <Link href="/catalogue" className="hover:text-brand-700">Catalogue</Link>
             <Link href="/#comment-ca-marche" className="hover:text-brand-700">Comment ça marche</Link>
             <Link href="/#tarifs" className="hover:text-brand-700">Tarifs</Link>
           </nav>
@@ -18,7 +18,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
               Se connecter
             </Link>
             <Link href="/register" className="btn-primary !min-h-[44px] !w-auto px-4 py-2 text-sm">
-              Créer mon entreprise
+              Créer ma boutique
             </Link>
           </div>
         </div>
@@ -31,15 +31,15 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
           <div className="space-y-2">
             <Brand />
             <p className="max-w-xs text-sm text-neutral-600">
-              Une seule plateforme pour vendre en ligne, encaisser en caisse
-              et fidéliser vos clients. Pensée pour le Ghana, prête pour
+              Votre propre boutique en ligne, indépendante : catalogue, commandes,
+              paiements et livraison à vous. Accra d&apos;abord, prête pour
               l&apos;international.
             </p>
           </div>
           <nav aria-label="Pied de page" className="flex flex-col gap-2 text-sm font-medium text-neutral-700">
-            <Link href="/#modules" className="hover:text-brand-700">Modules</Link>
+            <Link href="/catalogue" className="hover:text-brand-700">Catalogue</Link>
             <Link href="/#tarifs" className="hover:text-brand-700">Tarifs</Link>
-            <Link href="/register" className="hover:text-brand-700">Créer mon entreprise</Link>
+            <Link href="/register" className="hover:text-brand-700">Créer ma boutique</Link>
             <Link href="/login" className="hover:text-brand-700">Se connecter</Link>
           </nav>
         </div>

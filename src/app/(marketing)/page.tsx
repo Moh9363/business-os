@@ -1,68 +1,17 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  CalendarDays,
   Check,
-  MessageSquare,
+  Globe,
+  MapPin,
+  Search,
   ShieldCheck,
-  ShoppingBag,
   Smartphone,
   Store,
   Wallet,
 } from "lucide-react";
 import { PricingPlans } from "@/components/PricingPlans";
 import { PLANS } from "@/lib/pricing";
-import type { ModuleId } from "@/lib/modules";
-
-const MODULE_BENEFITS: Record<ModuleId, string[]> = {
-  catalog: [
-    "Vitrine en ligne avec vos prix en GHS",
-    "Commandes WhatsApp et Mobile Money",
-    "Reçu numérique avec QR de vérification",
-  ],
-  pos: [
-    "Rôles patron / caissier anti-vol",
-    "Stock partagé en temps réel",
-    "Bénéfice net après dépenses, jour par jour",
-  ],
-  reviews: [
-    "Demandes d'avis envoyées par SMS",
-    "Les bons avis vont vers Google Maps",
-    "Les plaintes restent privées, entre vous et le client",
-  ],
-  tickets: [
-    "Billets avec QR unique, infalsifiables",
-    "Scanner caméra à l'entrée",
-    "Billet déjà scanné refusé et horodaté",
-  ],
-};
-
-const MODULE_META: { id: ModuleId; title: string; description: string; icon: typeof Store }[] = [
-  {
-    id: "catalog",
-    title: "Catalogue & Commandes",
-    description: "Votre boutique en ligne, ouverte jour et nuit.",
-    icon: Store,
-  },
-  {
-    id: "pos",
-    title: "Caisse POS",
-    description: "La caisse de votre boutique, dans le cloud et sur mobile.",
-    icon: ShoppingBag,
-  },
-  {
-    id: "reviews",
-    title: "Avis Google Maps",
-    description: "Plus d'avis 5 étoiles, moins de plaintes publiques.",
-    icon: MessageSquare,
-  },
-  {
-    id: "tickets",
-    title: "Billetterie & Scanner QR",
-    description: "Vendez des billets, contrôlez l'entrée en un scan.",
-    icon: CalendarDays,
-  },
-];
 
 const STEPS = [
   {
@@ -73,13 +22,21 @@ const STEPS = [
   {
     n: "2",
     title: "Créez votre boutique",
-    text: "Nom, pays, devise, numéro WhatsApp : votre vitrine est prête en quelques minutes.",
+    text: "Nom, pays, devise, produits, zones de livraison et paiement : votre vitrine est prête en quelques minutes.",
   },
   {
     n: "3",
-    title: "Activez vos modules",
-    text: "Catalogue, caisse, avis ou billetterie — un seul module ou le pack complet.",
+    title: "Partagez votre lien",
+    text: "Votre sous-domaine gratuit, votre propre domaine, ou le catalogue central si vous choisissez d'y publier vos produits.",
   },
+];
+
+const LAUNCH_CONDITIONS = [
+  "Boutique publiée, avec nom et logo",
+  "Au moins 5 produits réels, avec photos, prix et stock",
+  "Zone de livraison et moyen de paiement configurés",
+  "Au moins 1 commande réelle ou un test validé",
+  "Boutique mise à jour régulièrement pendant l'essai",
 ];
 
 export default function MarketingPage() {
@@ -91,31 +48,32 @@ export default function MarketingPage() {
       {/* Hero */}
       <section className="bg-brand-900 text-white">
         <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:py-20">
-          <p className="eyebrow !text-brand-200">Plateforme pour PME — pensée pour le Ghana</p>
+          <p className="eyebrow !text-brand-200">Plateforme de boutiques indépendantes — Accra d&apos;abord, le monde ensuite</p>
           <h1 className="mt-3 max-w-2xl text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
-            Votre commerce, en ligne et en caisse, dans une seule application.
+            Votre propre boutique en ligne. Votre nom, vos clients, votre argent.
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-brand-100 sm:text-lg">
-            Catalogue en ligne, caisse POS anti-vol, avis Google Maps et
-            billetterie QR : quatre modules à la carte, pensés mobile-first
-            pour les boutiques, restaurants, cliniques et organisateurs
-            d&apos;événements.
+            Créez votre boutique indépendante sans programmer : catalogue, commandes, livraison et
+            paiements à vous. Pas une marketplace qui efface votre identité, pas de stock
+            acheté par la plateforme, pas de flotte de livraison, et jamais la plateforme
+            ne détient l&apos;argent de vos ventes.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link href="/register" className="btn-primary !bg-white !text-brand-800 hover:!bg-brand-50">
-              Créer mon entreprise <ArrowRight className="h-5 w-5" aria-hidden />
+              Créer ma boutique <ArrowRight className="h-5 w-5" aria-hidden />
             </Link>
             <Link
-              href="/#tarifs"
+              href="/catalogue"
               className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-white/40 px-5 py-3 text-base font-semibold text-white transition hover:bg-white/10 sm:w-auto"
             >
-              Voir les tarifs
+              Voir le catalogue
             </Link>
           </div>
           <ul className="mt-8 flex flex-wrap gap-2">
             {[
-              { icon: Wallet, label: "Paiement à la livraison" },
-              { icon: Smartphone, label: "Mobile Money" },
+              { icon: Store, label: "Sous-domaine gratuit" },
+              { icon: Wallet, label: "Vos propres paiements (BYOG)" },
+              { icon: MapPin, label: "Livraison sous votre contrôle" },
               { icon: ShieldCheck, label: "Chaque boutique isolée" },
             ].map(({ icon: Icon, label }) => (
               <li
@@ -151,60 +109,116 @@ export default function MarketingPage() {
         </div>
       </section>
 
-      {/* Modules */}
-      <section id="modules" className="scroll-mt-20 border-y border-neutral-200 bg-white">
+      {/* Boutique indépendante + catalogue opt-in */}
+      <section className="scroll-mt-20 border-y border-neutral-200 bg-white">
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:py-16">
-          <p className="eyebrow">Les 4 modules</p>
+          <p className="eyebrow">Votre boutique, votre identité</p>
           <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Prenez ce qu&apos;il vous faut. Rien de plus.
+            Une boutique à vous — et un catalogue de découverte, seulement si vous le voulez.
           </h2>
           <p className="mt-2 max-w-2xl text-base text-neutral-600">
-            Chaque module fonctionne seul ou avec les autres. Vos données
-            restent séparées de celles des autres boutiques.
+            Votre boutique porte votre nom, vos couleurs, votre logo et votre domaine. Le catalogue
+            central est un simple index de découverte : vous choisissez, produit par produit, ce que
+            vous y publiez. Rien n&apos;y est publié par défaut, et chaque produit renvoie vers votre boutique.
           </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {MODULE_META.map(({ id, title, description, icon: Icon }) => (
-              <article key={id} className="card card-hover">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                  <Icon className="h-6 w-6" aria-hidden />
-                </span>
-                <h3 className="mt-3 text-base font-bold">{title}</h3>
-                <p className="mt-1 text-sm text-neutral-600">{description}</p>
-                <ul className="mt-3 space-y-1.5">
-                  {MODULE_BENEFITS[id].map((benefit) => (
-                    <li key={benefit} className="flex gap-2 text-sm text-neutral-700">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-                      {benefit}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <article className="card card-hover">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                <Store className="h-6 w-6" aria-hidden />
+              </span>
+              <h3 className="mt-3 text-base font-bold">Boutique indépendante</h3>
+              <p className="mt-1 text-sm text-neutral-600">
+                Sous-domaine gratuit, domaine personnel, apparence, catégories, variantes, stock et clients.
+              </p>
+            </article>
+            <article className="card card-hover">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                <Search className="h-6 w-6" aria-hidden />
+              </span>
+              <h3 className="mt-3 text-base font-bold">Catalogue opt-in</h3>
+              <p className="mt-1 text-sm text-neutral-600">
+                Recherche et filtres géographiques (monde, continent, pays, région, ville). Publication
+                volontaire, produit par produit. Pas de panier multi-vendeurs, pas de commission sur vos ventes.
+              </p>
+            </article>
+            <article className="card card-hover">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                <Globe className="h-6 w-6" aria-hidden />
+              </span>
+              <h3 className="mt-3 text-base font-bold">Prêt pour le monde</h3>
+              <p className="mt-1 text-sm text-neutral-600">
+                Accra d&apos;abord, puis un pays à la fois. Chaque vendeur reste responsable de son activité,
+                de ses prestataires et de ses obligations. La plateforme ne prend pas en charge les opérations
+                locales de chaque pays.
+              </p>
+            </article>
           </div>
           <div className="mt-6">
-            <Link href="/register" className="btn-secondary">
-              Commencer avec un module <ArrowRight className="h-5 w-5" aria-hidden />
+            <Link href="/catalogue" className="btn-secondary">
+              Explorer le catalogue <ArrowRight className="h-5 w-5" aria-hidden />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Encaissement */}
+      {/* Encaissement + livraison */}
       <section className="mx-auto w-full max-w-5xl px-4 py-12 sm:py-16">
-        <div className="card flex flex-col gap-4 sm:flex-row sm:items-start">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-100 text-accent-700">
-            <Wallet className="h-6 w-6" aria-hidden />
-          </span>
-          <div>
-            <h2 className="text-lg font-bold">Votre argent reste le vôtre</h2>
-            <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-              Chaque marchand configure son propre moyen d&apos;encaissement
-              (Paystack, Stripe, Flutterwave ou Mobile Money direct). La
-              plateforme ne touche pas à l&apos;argent de vos ventes : le
-              paiement à la livraison, en espèces ou Mobile Money à la
-              réception, reste le mode par défaut.
-            </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="card flex flex-col gap-4 sm:flex-row sm:items-start">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-100 text-accent-700">
+              <Wallet className="h-6 w-6" aria-hidden />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold">Votre argent reste le vôtre</h2>
+              <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+                Apportez votre propre passerelle (Paystack, puis Stripe et Flutterwave) : vos clés
+                secrètes sont chiffrées côté serveur et ne sont jamais affichées. Le paiement à la
+                livraison et le Mobile Money direct restent les parcours par défaut. La plateforme
+                n&apos;encaisse ni ne redistribue l&apos;argent des acheteurs.
+              </p>
+            </div>
           </div>
+          <div className="card flex flex-col gap-4 sm:flex-row sm:items-start">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-100 text-accent-700">
+              <Smartphone className="h-6 w-6" aria-hidden />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold">La livraison, c&apos;est vous</h2>
+              <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+                Vos zones, vos frais, vos délais, le retrait sur place et votre propre livreur.
+                Aucune flotte propre à la plateforme, aucune intégration transporteur imposée.
+                En public, seule la ville ou la région est affichée — jamais votre adresse exacte.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Programme 1000 */}
+      <section id="programme" className="scroll-mt-20 border-t border-neutral-200 bg-white">
+        <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:py-16">
+          <p className="eyebrow">Programme de lancement — 1 000 premiers vendeurs</p>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            Six mois gratuits pour les 1 000 premiers vendeurs actifs.
+          </h2>
+          <p className="mt-2 max-w-2xl text-base text-neutral-600">
+            Les boutiques créées tant que le nombre total de boutiques est inférieur à 1 000
+            bénéficient d&apos;un essai de 6 mois. Après l&apos;essai, la formule payante sera
+            confirmée — aucun débit automatique n&apos;est prévu. Les vendeurs suivants
+            bénéficient d&apos;un essai de 14 jours.
+          </p>
+          <ul className="mt-6 space-y-2">
+            {LAUNCH_CONDITIONS.map((condition) => (
+              <li key={condition} className="flex gap-2 text-sm text-neutral-700">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+                {condition}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm text-neutral-500">
+            Une boutique qui ne remplit pas ces conditions d&apos;activité pendant l&apos;essai
+            peut perdre le bénéfice du programme. Les critères sont vérifiés dans votre tableau de bord.
+          </p>
         </div>
       </section>
 
@@ -213,19 +227,18 @@ export default function MarketingPage() {
         <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:py-16">
           <p className="eyebrow">Tarifs</p>
           <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Un prix simple, par module.
+            Un abonnement, pas de commission sur vos ventes.
           </h2>
           <p className="mt-2 max-w-2xl text-base text-neutral-600">
-            Choisissez un module, deux modules ou le pack complet. Chaque
-            abonnement inclut 100 SMS pour vos avis et vos campagnes.
+            Le revenu de la plateforme vient uniquement des abonnements. Les prix sont en cours de
+            confirmation, par marché — aucun paiement ne vous sera demandé pour créer votre boutique.
           </p>
           <div className="mt-6">
             <PricingPlans plans={PLANS} paymentsConfigured={paymentsConfigured} />
           </div>
           <p className="mt-4 text-sm text-neutral-500">
             Le paiement en ligne des abonnements est en cours d&apos;activation.
-            En attendant, créez votre compte et votre boutique : aucun paiement
-            ne vous sera demandé.
+            En attendant, créez votre compte et votre boutique : aucun paiement ne vous sera demandé.
           </p>
         </div>
       </section>
@@ -238,23 +251,22 @@ export default function MarketingPage() {
           <article className="card">
             <h3 className="text-base font-bold">Faut-il payer en ligne pour vendre ?</h3>
             <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-              Non. Vos clients peuvent payer à la livraison, en espèces ou en
-              Mobile Money à la réception. Le paiement en ligne est une option,
-              pas une obligation.
+              Non. Vos clients peuvent payer à la livraison, en espèces ou en Mobile Money à la
+              réception. Le paiement en ligne est une option, avec votre propre passerelle.
             </p>
           </article>
           <article className="card">
-            <h3 className="text-base font-bold">Puis-je commencer par un seul module ?</h3>
+            <h3 className="text-base font-bold">Mes produits sont-ils publiés dans le catalogue central ?</h3>
             <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-              Oui. Activez un seul module, puis ajoutez-en d&apos;autres quand
-              votre activité grandit. Vos produits et vos clients suivent.
+              Seulement si vous le décidez, produit par produit. Votre boutique reste indépendante
+              dans tous les cas, et vous pouvez retirer un produit du catalogue à tout moment.
             </p>
           </article>
           <article className="card">
             <h3 className="text-base font-bold">Mes données sont-elles mélangées aux autres boutiques ?</h3>
             <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-              Non. Chaque entreprise est isolée : vos produits, vos commandes
-              et vos clients ne sont visibles que par votre équipe.
+              Non. Chaque boutique est isolée : vos produits, vos commandes et vos clients ne sont
+              visibles que par votre équipe.
             </p>
           </article>
         </div>
@@ -264,13 +276,13 @@ export default function MarketingPage() {
       <section className="mx-auto w-full max-w-5xl px-4 pb-14 sm:pb-20">
         <div className="rounded-3xl bg-brand-900 px-6 py-10 text-center text-white sm:px-10">
           <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Prêt à mettre votre commerce en ligne ?
+            Prêt à ouvrir votre boutique ?
           </h2>
           <p className="mx-auto mt-2 max-w-md text-base text-brand-100">
             Créez votre compte, puis votre boutique. Quelques minutes suffisent.
           </p>
           <Link href="/register" className="btn-primary mx-auto mt-6 !bg-white !text-brand-800 hover:!bg-brand-50">
-            Créer mon entreprise <ArrowRight className="h-5 w-5" aria-hidden />
+            Créer ma boutique <ArrowRight className="h-5 w-5" aria-hidden />
           </Link>
         </div>
       </section>

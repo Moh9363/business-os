@@ -1,16 +1,17 @@
 "use client";
 
-// Création de la première entreprise : nom, nom court (slug), pays, devise,
-// numéro WhatsApp (facultatif) et modules à activer. Aucune donnée réelle
-// n'est pré-remplie : tout est saisi par l'utilisateur. Si Supabase n'est
-// pas configuré, le formulaire est désactivé et aucune création n'a lieu.
+// Création d'une boutique : nom, nom court (slug), pays, devise,
+// numéro WhatsApp (facultatif) et localisation structurée (facultative).
+// Aucune donnée réelle n'est pré-remplie : tout est saisi par l'utilisateur.
+// Si Supabase n'est pas configuré, le formulaire est désactivé et aucune
+// création n'a lieu. La migration 0003 doit être appliquée pour les champs
+// géographiques et le programme de lancement.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfigWarning } from "@/components/ConfigWarning";
 import { COUNTRIES, CURRENCIES, currencyForCountry, type CountryCode, type CurrencyCode } from "@/lib/currency";
-import { MODULES, type ActiveModules, type ModuleId } from "@/lib/modules";
-import { businessSchema } from "@/lib/validation";
+import { businessSchema, CONTINENTS } from "@/lib/validation";
 
 function slugify(name: string): string {
   return name
@@ -30,12 +31,11 @@ export function NewBusinessClient({ configured }: { configured: boolean }) {
   const [countryCode, setCountryCode] = useState<CountryCode>("GH");
   const [currency, setCurrency] = useState<CurrencyCode>("GHS");
   const [phoneWhatsapp, setPhoneWhatsapp] = useState("");
-  const [modules, setModules] = useState<ActiveModules>({
-    catalog: true,
-    pos: false,
-    reviews: false,
-    tickets: false,
-  });
+  const [continent, setContinent] = useState("");
+  const [region, setRegion] = useState("");
+  const [city, setCity] = useState("");
+  const [locality, setLocality] = useState("");
+  const [neighbourhood, setNeighbourhood] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -49,15 +49,11 @@ export function NewBusinessClient({ configured }: { configured: boolean }) {
     setCurrency(currencyForCountry(value));
   }
 
-  function toggleModule(id: ModuleId, checked: boolean) {
-    setModules((prev) => ({ ...prev, [id]: checked }));
-  }
-
   async function submitBusiness(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
     if (!configured) {
-      setFormError("Supabase n'est pas configuré : l'entreprise ne peut pas être créée.");
+      setFormError("Supabase n'est pas configuré : la boutique ne peut pas être créée.");
       return;
     }
     const parsed = businessSchema.safeParse({
@@ -66,10 +62,14 @@ export function NewBusinessClient({ configured }: { configured: boolean }) {
       country_code: countryCode,
       currency,
       phone_whatsapp: phoneWhatsapp,
-      active_modules: modules,
+      continent,
+      region,
+      city,
+      locality,
+      neighbourhood,
     });
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? "Données d'entreprise invalides.");
+      setFormError(parsed.error.issues[0]?.message ?? "Données de boutique invalides.");
       return;
     }
     setSaving(true);
@@ -81,7 +81,7 @@ export function NewBusinessClient({ configured }: { configured: boolean }) {
       });
       const data = (await res.json()) as { error?: string; slug?: string };
       if (!res.ok) {
-        setFormError(data.error ?? "Création de l'entreprise impossible.");
+        setFormError(data.error ?? "Création de la boutique impossible.");
         return;
       }
       router.push("/dashboard");
@@ -98,14 +98,14 @@ export function NewBusinessClient({ configured }: { configured: boolean }) {
   return (
     <div className="space-y-4">
       {!configured && (
-        <ConfigWarning message="Supabase n’est pas configuré : aucune entreprise réelle ne peut être créée. Configurez Supabase, puis revenez ici." />
+        <ConfigWarning message="Supabase n’est pas configuré : aucune boutique réelle ne peut être créée. Configurez Supabase, puis revenez ici." />
       )}
 
       <section className="card space-y-4">
-        <h2 className="text-base font-semibold">Votre entreprise</h2>
+        <h2 className="text-base font-semibold">Votre boutique</h2>
         <form onSubmit={submitBusiness} className="space-y-3">
           <div>
-            <label className="label" htmlFor="business-name">Nom de l’entreprise</label>
+            <label className="label" htmlFor="business-name">Nom de la boutique</label>
             <input
               id="business-name"
               type="text"
@@ -132,7 +132,8 @@ export function NewBusinessClient({ configured }: { configured: boolean }) {
               disabled={disabled}
             />
             <p className="mt-1 text-sm text-neutral-600">
-              Votre vitrine sera visible sur <span className="font-medium">/shop/{slug || "votre-nom-court"}</span>.
+              Votre vitrine sera visible sur <span className="font-medium">/shop/{slug || "votre-nom-court"}</span> et,
+              une fois le domaine principal choisi, sur <span className="font-medium">{slug || "votre-nom-court"}.plateforme</span>.
               Minuscules, chiffres et tirets uniquement.
             </p>
           </div>
@@ -189,28 +190,37 @@ export function NewBusinessClient({ configured }: { configured: boolean }) {
           </div>
 
           <fieldset>
-            <legend className="label">Modules à activer</legend>
-            <div className="space-y-2">
-              {MODULES.map((module) => (
-                <label key={module.id} className="flex min-h-[48px] items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="mt-1 h-5 w-5 shrink-0"
-                    checked={modules[module.id] === true}
-                    onChange={(e) => toggleModule(module.id, e.target.checked)}
-                    disabled={disabled}
-                  />
-                  <span>
-                    <span className="font-medium">{module.title}</span>
-                    <span className="block text-neutral-600">{module.description}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            <p className="mt-2 text-sm text-neutral-600">
-              Le catalogue est activé par défaut. Les modules décochés restent verrouillés et
-              s’activent par abonnement depuis le tableau de bord.
+            <legend className="label">Localisation (facultative, pour le catalogue central)</legend>
+            <p className="mb-3 text-sm text-neutral-600">
+              Seule la ville ou la région sera affichée en public, jamais votre adresse exacte.
             </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="business-continent">Continent</label>
+                <select id="business-continent" value={continent} onChange={(e) => setContinent(e.target.value)} className="input" disabled={disabled}>
+                  <option value="">— Non renseigné —</option>
+                  {CONTINENTS.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="business-region">Région / État</label>
+                <input id="business-region" type="text" value={region} onChange={(e) => setRegion(e.target.value)} placeholder="Ex. Greater Accra" className="input" disabled={disabled} />
+              </div>
+              <div>
+                <label className="label" htmlFor="business-city">Ville</label>
+                <input id="business-city" type="text" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ex. Accra" className="input" disabled={disabled} />
+              </div>
+              <div>
+                <label className="label" htmlFor="business-locality">Localité / commune</label>
+                <input id="business-locality" type="text" value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Ex. Madina" className="input" disabled={disabled} />
+              </div>
+              <div>
+                <label className="label" htmlFor="business-neighbourhood">Quartier</label>
+                <input id="business-neighbourhood" type="text" value={neighbourhood} onChange={(e) => setNeighbourhood(e.target.value)} placeholder="Ex. East Legon" className="input" disabled={disabled} />
+              </div>
+            </div>
           </fieldset>
 
           {formError && (
@@ -220,7 +230,7 @@ export function NewBusinessClient({ configured }: { configured: boolean }) {
           )}
 
           <button type="submit" className="btn-primary" disabled={disabled}>
-            {saving ? "Création…" : "Créer mon entreprise"}
+            {saving ? "Création…" : "Créer ma boutique"}
           </button>
         </form>
       </section>

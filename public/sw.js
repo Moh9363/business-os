@@ -1,8 +1,7 @@
 // Service worker minimal (PWA).
 // Objectif : mise en cache de base + page d'accueil joignable hors-ligne.
-// La file d'attente hors-ligne du POS (IndexedDB, synchronisation des ventes
-// cash) reste à implémenter — voir README.md. Ne pas mettre en cache les
-// routes /dashboard, /pos ou /api : elles doivent toujours passer par le réseau.
+// Objectif : mise en cache de base + page d'accueil joignable hors-ligne.
+// Ne pas mettre en cache les routes /dashboard ou /api : elles doivent toujours passer par le réseau.
 
 const CACHE_NAME = "business-os-v1";
 const CORE_ASSETS = ["/", "/manifest.webmanifest"];
@@ -26,7 +25,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
-  if (url.pathname.startsWith("/dashboard") || url.pathname.startsWith("/pos") || url.pathname.startsWith("/api")) {
+  if (url.pathname.startsWith("/dashboard") || url.pathname.startsWith("/api")) {
     return;
   }
   event.respondWith(

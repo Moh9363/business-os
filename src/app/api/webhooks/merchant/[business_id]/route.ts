@@ -1,20 +1,45 @@
+// Webhook dédié à UN marchand (BYOG) : /api/webhooks/merchant/[business_id]
+// Paystack UNIQUEMENT, avec vérification HMAC-SHA512 de la signature sur
+// le corps brut (Web Crypto), à partir de la clé secrète du marchand
+// déchiffrée côté serveur (AES-GCM) — jamais renvoyée, jamais journalisée.
+// Idempotence : une commande déjà "paid" n'est jamais re-marquée.
+// Seuls les événements charge.success dont la référence correspond à une
+// commande existante, après vérification serveur-à-serveur auprès de
+// Paystack, ont un effet. Stripe / Flutterwave n'ont pas d'adaptateur :
+// leurs événements sont accusés sans effet, et aucune commande n'est
+// marquée payée sans vérification.
+
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { getDecryptedMerchantSecret } from "@/lib/payments/merchant-secret";
+import { verifyPaystackTransaction } from "@/lib/payments/paystack";
 
-// Webhook dédié à UN marchand (BYOG) : /api/webhooks/merchant/[business_id]
-// La passerelle du marchand (Paystack / Stripe / Flutterwave) appelle cette
-// URL après paiement. La clé secrète du marchand est déchiffrée côté serveur
-// (AES-GCM) uniquement pour vérifier la signature — jamais renvoyée.
-// État : squelette — la vérification de signature par fournisseur et la
-// déduction de stock (trigger SQL) sont branchées sur payment_status='paid'.
+export const runtime = "edge";
 
-const payloadSchema = z.object({
-  reference: z.string().min(1).optional(),
-  payment_reference: z.string().min(1).optional(),
-  status: z.string().min(1).optional(),
-  event: z.string().min(1).optional(),
-});
+function hexToBytes(hex: string): Uint8Array {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+async function verifyPaystackSignature(secret: string, rawBody: string, signatureHex: string): Promise<boolean> {
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-512" },
+      false,
+      ["verify"],
+    );
+    const signature = hexToBytes(signatureHex);
+    return await crypto.subtle.verify("HMAC", key, signature as BufferSource, new TextEncoder().encode(rawBody));
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(
   request: NextRequest,
@@ -25,20 +50,45 @@ export async function POST(
     return NextResponse.json({ error: "business_id invalide." }, { status: 400 });
   }
 
-  let body: unknown;
+  const rawBody = await request.text();
+  let payload: unknown;
   try {
-    body = await request.json();
+    payload = JSON.parse(rawBody) as unknown;
   } catch {
     return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
   }
-  const parsed = payloadSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Payload invalide." }, { status: 400 });
+  const event = (payload as Record<string, unknown>)?.event as string | undefined;
+  const data = (payload as Record<string, unknown>)?.data as Record<string, unknown> | undefined;
+  const reference = data?.reference as string | undefined;
+
+  if (event !== "charge.success" || !reference) {
+    return NextResponse.json({ received: true, action: "ignored" });
   }
 
-  // Vérification de signature et lecture de payment_settings à brancher :
-  // sans clé secrète marchand configurée, on refuse proprement plutôt que
-  // de marquer une commande comme payée sur la foi d'un appel non vérifié.
+  const merchant = await getDecryptedMerchantSecret(businessId.data);
+  if (!merchant || merchant.provider !== "paystack") {
+    // Aucune vérification possible : on n'agit jamais sur la foi de
+    // l'appel seul.
+    return NextResponse.json({ received: true, action: "ignored_no_paystack" });
+  }
+
+  const signature = request.headers.get("x-paystack-signature") ?? "";
+  const signatureOk = await verifyPaystackSignature(merchant.secret, rawBody, signature);
+  if (!signatureOk) {
+    return NextResponse.json({ error: "Signature Paystack invalide." }, { status: 401 });
+  }
+
+  // Vérification serveur-à-serveur avant tout effet en base.
+  let verified;
+  try {
+    verified = await verifyPaystackTransaction(merchant.secret, reference);
+  } catch {
+    return NextResponse.json({ error: "Vérification Paystack impossible." }, { status: 502 });
+  }
+  if (verified.status !== "success") {
+    return NextResponse.json({ received: true, action: "ignored_not_success" });
+  }
+
   let supabase;
   try {
     supabase = createServiceRoleClient();
@@ -49,43 +99,20 @@ export async function POST(
     );
   }
 
-  const { data: settings, error: settingsError } = await supabase
-    .from("payment_settings")
-    .select("business_id, provider")
-    .eq("business_id", businessId.data)
-    .maybeSingle();
-
-  if (settingsError || !settings) {
-    return NextResponse.json(
-      { error: "Passerelle marchande non configurée pour cette entreprise." },
-      { status: 404 },
-    );
-  }
-
-  const reference = parsed.data.reference ?? parsed.data.payment_reference;
-  const isPaid =
-    parsed.data.status === "success" ||
-    parsed.data.status === "paid" ||
-    parsed.data.event?.includes("charge.success");
-
-  if (!isPaid || !reference) {
-    // Événement non-payé ou sans référence : accusé de réception, sans effet.
-    return NextResponse.json({ received: true, action: "ignored" });
-  }
-
-  // Marquer la commande comme payée : le trigger SQL déduit le stock.
-  const { error: updateError } = await supabase
+  // Marquer payée uniquement si la commande porte cette référence et
+  // n'est pas déjà payée : le trigger SQL déduit alors le stock.
+  const { data: updated, error } = await supabase
     .from("orders")
     .update({ payment_status: "paid", payment_reference: reference })
     .eq("business_id", businessId.data)
-    .eq("payment_reference", reference);
-
-  if (updateError) {
+    .eq("payment_reference", reference)
+    .neq("payment_status", "paid")
+    .select("id");
+  if (error) {
     return NextResponse.json({ error: "Mise à jour de la commande impossible." }, { status: 500 });
   }
-
+  if (!updated || updated.length === 0) {
+    return NextResponse.json({ received: true, action: "ignored_unknown_or_already_paid" });
+  }
   return NextResponse.json({ received: true, action: "order_marked_paid" });
 }
-
-// Cloudflare Pages (Workers) : route non statique -> Edge Runtime.
-export const runtime = "edge";

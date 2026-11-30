@@ -3,11 +3,13 @@ import { NoBusinessEmptyState } from "@/components/NoBusinessEmptyState";
 import { CatalogClient } from "@/components/catalog/CatalogClient";
 import {
   EXAMPLE_BUSINESS,
+  EXAMPLE_CATEGORIES,
   EXAMPLE_ORDERS,
   EXAMPLE_PAYMENT_SETTINGS,
   EXAMPLE_PRODUCTS,
 } from "@/lib/demo-data";
 import {
+  getCategoriesForBusiness,
   getOrdersForBusiness,
   getPaymentSettingsPublic,
   getProductsForBusiness,
@@ -37,8 +39,8 @@ export default async function CatalogPage() {
           </p>
         </div>
         <NoBusinessEmptyState
-          title="Aucune entreprise pour ce compte"
-          description="Créez votre entreprise pour ajouter vos premiers produits : ils apparaîtront ici, sur votre vitrine et à la caisse."
+          title="Aucune boutique pour ce compte"
+          description="Créez votre boutique pour ajouter vos premiers produits : ils apparaîtront ici et sur votre vitrine."
         />
       </div>
     );
@@ -57,13 +59,14 @@ export default async function CatalogPage() {
           <ConfigWarning message="Supabase n'est pas configuré : les données ci-dessous sont des exemples, modifiables localement uniquement." />
         )}
         {configured && !resolved && (
-          <ConfigWarning message="Aucune entreprise trouvée pour ce compte. Créez d'abord votre entreprise, puis revenez ici." />
+          <ConfigWarning message="Aucune boutique trouvée pour ce compte. Créez d'abord votre boutique, puis revenez ici." />
         )}
         <CatalogClient
           businessId={EXAMPLE_BUSINESS.id}
           businessName={EXAMPLE_BUSINESS.name}
           currency={EXAMPLE_BUSINESS.currency}
           initialProducts={EXAMPLE_PRODUCTS}
+          initialCategories={EXAMPLE_CATEGORIES}
           initialOrders={EXAMPLE_ORDERS}
           isOwner
           configured={false}
@@ -76,6 +79,7 @@ export default async function CatalogPage() {
   const { business, role } = resolved;
   const isOwner = role === "owner";
   const products = await getProductsForBusiness(business.id, isOwner);
+  const categories = await getCategoriesForBusiness(business.id);
   const orders = await getOrdersForBusiness(business.id);
   const paymentSettings = await getPaymentSettingsPublic(business.id);
   // Le caissier ne reçoit jamais unit_cost_price dans les commandes affichées.
@@ -94,6 +98,7 @@ export default async function CatalogPage() {
         businessName={business.name}
         currency={business.currency}
         initialProducts={products as (Product | PublicProduct)[]}
+        initialCategories={categories}
         initialOrders={visibleOrders as Order[]}
         isOwner={isOwner}
         configured

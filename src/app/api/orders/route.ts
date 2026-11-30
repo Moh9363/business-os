@@ -1,15 +1,18 @@
 // POST /api/orders — création d'une commande depuis la vitrine publique.
 // La vitrine n'a pas de session : on passe par le service_role, avec
-// validation Zod, recomptage du total depuis les prix en base, et contrôle
-// du stock. La commande naît "pending" : le paiement est confirmé ensuite
-// par le webhook passerelle (payé) ou par "Valider le paiement" (MoMo/cash).
-// Le trigger SQL déduit le stock uniquement au passage à "paid".
+// validation Zod, recomptage du total depuis les prix en base (prix de la
+// variante quand elle est choisie), et contrôle du stock (produit et
+// variante). La commande naît "pending" : le paiement est confirmé ensuite
+// par le webhook Paystack vérifié ou par "Valider le paiement" (MoMo/cash).
+// Le trigger SQL déduit le stock du produit uniquement au passage à "paid" ;
+// le stock de variante est vérifié ici et reste indicatif ensuite.
 
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createServiceRoleClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createOrderSchema } from "@/lib/validation";
 import { generateOrderNumber, cartTotal } from "@/lib/shop-helpers";
+import { normalizeVariants } from "@/lib/data";
 
 const bodySchema = createOrderSchema.extend({
   business_id: z.string().uuid("Entreprise invalide."),
@@ -50,11 +53,14 @@ export async function POST(request: NextRequest) {
 
   const { data: business, error: businessError } = await supabase
     .from("businesses")
-    .select("id, currency")
+    .select("id, currency, is_suspended")
     .eq("id", values.business_id)
     .maybeSingle();
   if (businessError || !business) {
     return NextResponse.json({ error: "Boutique introuvable." }, { status: 404 });
+  }
+  if ((business as Record<string, unknown>).is_suspended === true) {
+    return NextResponse.json({ error: "Cette boutique est suspendue." }, { status: 403 });
   }
 
   const productIds = values.items
@@ -62,7 +68,7 @@ export async function POST(request: NextRequest) {
     .filter((id): id is string => id !== null);
   const { data: products, error: productsError } = await supabase
     .from("products")
-    .select("id, name, price, stock_quantity, is_active")
+    .select("id, name, price, stock_quantity, is_active, variants")
     .eq("business_id", values.business_id)
     .in("id", productIds);
   if (productsError) {
@@ -71,7 +77,7 @@ export async function POST(request: NextRequest) {
 
   // Recomptage serveur : le total vient des prix en base, jamais du client.
   const byId = new Map((products ?? []).map((p) => [String((p as Record<string, unknown>).id), p as Record<string, unknown>]));
-  const serverItems: { product_id: string | null; name: string; quantity: number; unit_price: number; unit_cost_price: null }[] = [];
+  const serverItems: { product_id: string | null; name: string; variant_name: string | null; quantity: number; unit_price: number; unit_cost_price: null }[] = [];
   for (const item of values.items) {
     if (!item.product_id) {
       return NextResponse.json({ error: "Chaque article doit correspondre à un produit du catalogue." }, { status: 400 });
@@ -86,11 +92,28 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
+    let unitPrice = Number(product.price);
+    let variantName: string | null = null;
+    if (item.variant_name) {
+      const variant = normalizeVariants(product.variants).find((v) => v.name === item.variant_name);
+      if (!variant) {
+        return NextResponse.json({ error: `Variante indisponible : ${item.variant_name}.` }, { status: 400 });
+      }
+      if (variant.stock_quantity < item.quantity) {
+        return NextResponse.json(
+          { error: `Stock insuffisant pour la variante ${variant.name} (reste ${variant.stock_quantity}).` },
+          { status: 409 },
+        );
+      }
+      unitPrice = variant.price;
+      variantName = variant.name;
+    }
     serverItems.push({
       product_id: item.product_id,
       name: String(product.name),
+      variant_name: variantName,
       quantity: item.quantity,
-      unit_price: Number(product.price),
+      unit_price: unitPrice,
       unit_cost_price: null,
     });
   }

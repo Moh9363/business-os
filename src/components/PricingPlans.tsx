@@ -58,7 +58,7 @@ export function PricingPlans({
           {noticedPlan === plan.id && (
             <p id={`notice-${plan.id}`} role="status" className="mt-3 rounded-xl bg-accent-50 p-3 text-sm text-accent-700">
               {paymentsConfigured
-                ? "L'achat d'abonnement sera activé prochainement. Votre compte reste utilisable : créez votre entreprise et explorez les modules."
+                ? "L'achat d'abonnement sera activé prochainement. Votre compte reste utilisable : créez votre boutique et explorez le tableau de bord."
                 : "Le paiement en ligne sera activé prochainement — contactez-nous pour être prévenu. Aucun paiement n'est encaissé pour le moment."}
             </p>
           )}
