@@ -4,7 +4,6 @@ import { BoutiqueSettingsClient } from "@/components/dashboard/BoutiqueSettingsC
 import { resolveBusinessForUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
-export const runtime = "edge";
 
 export default async function BoutiqueSettingsPage() {
   const configured = isSupabaseConfigured();

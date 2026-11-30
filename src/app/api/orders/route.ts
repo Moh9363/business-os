@@ -152,5 +152,4 @@ export async function POST(request: NextRequest) {
   );
 }
 
-// Cloudflare Pages (Workers) : route non statique -> Edge Runtime.
-export const runtime = "edge";
+// Cloudflare Workers (@opennextjs/cloudflare) : runtime Node.js par défaut.

@@ -9,9 +9,7 @@ import {
 } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
-// Edge Runtime Cloudflare (voir dashboard/layout.tsx) : requis par
-// @cloudflare/next-on-pages pour les routes dynamiques avec Supabase.
-export const runtime = "edge";
+// Runtime Node.js par défaut (@opennextjs/cloudflare, Workers).
 
 const LAUNCH_CRITERIA: { key: keyof ReturnType<typeof computeLaunchChecklist>; label: string }[] = [
   { key: "shopPublished", label: "Boutique publiée (non suspendue)" },

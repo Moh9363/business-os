@@ -15,7 +15,6 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { getDecryptedMerchantSecret } from "@/lib/payments/merchant-secret";
 import { verifyPaystackTransaction } from "@/lib/payments/paystack";
 
-export const runtime = "edge";
 
 function hexToBytes(hex: string): Uint8Array {
   const bytes = new Uint8Array(hex.length / 2);
@@ -43,9 +42,10 @@ async function verifyPaystackSignature(secret: string, rawBody: string, signatur
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { business_id: string } },
+  { params }: { params: Promise<{ business_id: string }> },
 ) {
-  const businessId = z.string().uuid().safeParse(params.business_id);
+  const { business_id: rawBusinessId } = await params;
+  const businessId = z.string().uuid().safeParse(rawBusinessId);
   if (!businessId.success) {
     return NextResponse.json({ error: "business_id invalide." }, { status: 400 });
   }

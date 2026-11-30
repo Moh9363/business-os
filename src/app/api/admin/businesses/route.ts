@@ -7,7 +7,6 @@ import { z } from "zod";
 import { createServiceRoleClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { isPlatformOwner } from "@/lib/platform-owner";
 
-export const runtime = "edge";
 
 const bodySchema = z.object({
   business_id: z.string().uuid("Boutique invalide."),

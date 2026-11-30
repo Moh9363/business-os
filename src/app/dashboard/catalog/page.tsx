@@ -19,9 +19,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import type { Order, Product, PublicProduct } from "@/lib/types";
 
-// Edge Runtime Cloudflare : requis par @cloudflare/next-on-pages pour
-// les routes dynamiques avec Supabase.
-export const runtime = "edge";
+// Runtime Node.js par défaut (@opennextjs/cloudflare, Workers).
 
 export default async function CatalogPage() {
   const configured = isSupabaseConfigured();

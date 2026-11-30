@@ -1,0 +1,4 @@
+# Mise en cache des assets statiques servis par le Worker OpenNext
+# (voir la documentation @opennextjs/cloudflare, « Static Assets Caching »).
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

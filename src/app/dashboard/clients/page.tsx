@@ -6,7 +6,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { EXAMPLE_ORDERS } from "@/lib/demo-data";
 import { formatCurrency } from "@/lib/currency";
 
-export const runtime = "edge";
 
 export default async function ClientsPage() {
   const configured = isSupabaseConfigured();

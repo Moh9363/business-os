@@ -155,7 +155,7 @@ export interface ResolvedBusiness {
 /** Entreprise de l'utilisateur connecté (owner d'abord, puis membre staff). */
 export async function resolveBusinessForUser(): Promise<ResolvedBusiness | null> {
   if (!isSupabaseConfigured()) return null;
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
   if (!user) return null;
@@ -262,7 +262,7 @@ export async function getProductsForBusiness(
   includeCost: boolean,
 ): Promise<(Product | PublicProduct)[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = createClient();
+  const supabase = await createClient();
   const columns: string = includeCost ? PRODUCT_COLUMNS_OWNER : PRODUCT_COLUMNS_PUBLIC;
   const { data, error } = await supabase
     .from("products")
@@ -275,7 +275,7 @@ export async function getProductsForBusiness(
 
 export async function getOrdersForBusiness(businessId: string, limit = 50): Promise<Order[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("orders")
     .select("*")
@@ -288,7 +288,7 @@ export async function getOrdersForBusiness(businessId: string, limit = 50): Prom
 
 export async function getCategoriesForBusiness(businessId: string): Promise<Category[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
     .select("id, business_id, name, sort_order")
@@ -319,7 +319,7 @@ export async function getPublicCategories(businessId: string): Promise<Category[
 
 export async function getDeliveryZonesForBusiness(businessId: string): Promise<DeliveryZone[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("delivery_zones")
     .select("id, business_id, name, fee, min_order, estimated_days, pickup, is_active")

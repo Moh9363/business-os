@@ -11,7 +11,6 @@ import { encryptSecret } from "@/lib/crypto";
 import { paymentSettingsSchema } from "@/lib/validation";
 import { resolveBusinessForUser } from "@/lib/data";
 
-export const runtime = "edge";
 
 const GATEWAY_PROVIDERS = new Set(["paystack", "stripe", "flutterwave"]);
 
@@ -30,7 +29,7 @@ export async function GET() {
   const resolved = await resolveBusinessForUser();
   const denied = requireOwner(resolved);
   if (denied) return denied;
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("payment_settings")
     .select("business_id, provider, public_key, momo_number, momo_name, momo_network, encrypted_secret_key")
@@ -87,7 +86,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: existing } = await supabase
     .from("payment_settings")
     .select("encrypted_secret_key")

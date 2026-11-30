@@ -26,8 +26,9 @@ import type { PublicProduct } from "@/lib/types";
 // Données via service_role, colonnes publiques uniquement (jamais cost_price,
 // jamais de clé secrète). Sans Supabase configuré : boutique d'exemple.
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const slug = decodeURIComponent(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug: rawSlug } = await params;
+  const slug = decodeURIComponent(rawSlug);
   const business = isSupabaseConfigured() ? await getBusinessBySlugPublic(slug) : null;
   if (!business) {
     return { title: `Boutique — Business OS` };
@@ -44,10 +45,11 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function ShopPage({ params }: { params: { slug: string } }) {
-  const slug = decodeURIComponent(params.slug);
+export default async function ShopPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug: rawSlug } = await params;
+  const slug = decodeURIComponent(rawSlug);
   const configured = isSupabaseConfigured();
-  const host = headers().get("host") ?? "localhost:3000";
+  const host = (await headers()).get("host") ?? "localhost:3000";
   const shareUrl = `https://${host}/shop/${encodeURIComponent(slug)}`;
 
   if (!configured) {
@@ -135,5 +137,4 @@ export default async function ShopPage({ params }: { params: { slug: string } })
   );
 }
 
-// Cloudflare Pages (Workers) : route non statique -> Edge Runtime.
-export const runtime = "edge";
+// Cloudflare Workers (@opennextjs/cloudflare) : runtime Node.js par défaut.

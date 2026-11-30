@@ -1,9 +1,7 @@
 import { NewBusinessClient } from "@/components/dashboard/NewBusinessClient";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
-// Edge Runtime Cloudflare (voir dashboard/layout.tsx) : requis par
-// @cloudflare/next-on-pages pour les routes dynamiques avec Supabase.
-export const runtime = "edge";
+// Runtime Node.js par défaut (@opennextjs/cloudflare, Workers).
 
 export default async function NewBusinessPage() {
   const configured = isSupabaseConfigured();

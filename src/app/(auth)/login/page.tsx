@@ -1,20 +1,20 @@
 import Link from "next/link";
 import { AuthForm } from "@/components/AuthForm";
 
-// Route dynamique (lit le paramètre ?error=...) : Edge Runtime requis
-// par @cloudflare/next-on-pages pour les routes dynamiques avec Supabase.
-export const runtime = "edge";
+// Route dynamique (lit le paramètre ?error=...) : runtime Node.js
+// par défaut sous @opennextjs/cloudflare (Workers).
 
-export default function LoginPage({
+export default async function LoginPage({
   searchParams,
 }: {
-  searchParams?: { error?: string };
+  searchParams?: Promise<{ error?: string }>;
 }) {
+  const sp = searchParams ? await searchParams : undefined;
   return (
     <div>
       <h1 className="text-2xl font-bold">Connexion</h1>
       <p className="mt-1 text-sm text-neutral-600">Accédez à votre tableau de bord Business OS.</p>
-      {searchParams?.error === "confirmation" && (
+      {sp?.error === "confirmation" && (
         <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           La confirmation n&apos;a pas pu aboutir (lien invalide ou expiré). Si votre
           adresse e-mail est déjà confirmée, connectez-vous directement ci-dessous.

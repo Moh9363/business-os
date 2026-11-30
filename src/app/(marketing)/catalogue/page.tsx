@@ -9,7 +9,6 @@ import { COUNTRIES } from "@/lib/currency";
 // checkout central : chaque carte renvoie vers la boutique du vendeur,
 // qui encaisse et livre. Recherche Postgres, pagination simple.
 
-export const runtime = "edge";
 
 function filterHref(
   base: Record<string, string | undefined>,
@@ -27,15 +26,16 @@ function filterHref(
 export default async function CataloguePage({
   searchParams,
 }: {
-  searchParams: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const q = typeof searchParams.q === "string" ? searchParams.q : undefined;
-  const category = typeof searchParams.categorie === "string" ? searchParams.categorie : undefined;
-  const continent = typeof searchParams.continent === "string" ? searchParams.continent : undefined;
-  const country = typeof searchParams.pays === "string" ? searchParams.pays : undefined;
-  const region = typeof searchParams.region === "string" ? searchParams.region : undefined;
-  const city = typeof searchParams.ville === "string" ? searchParams.ville : undefined;
-  const page = Number(searchParams.page ?? "1") || 1;
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q : undefined;
+  const category = typeof sp.categorie === "string" ? sp.categorie : undefined;
+  const continent = typeof sp.continent === "string" ? sp.continent : undefined;
+  const country = typeof sp.pays === "string" ? sp.pays : undefined;
+  const region = typeof sp.region === "string" ? sp.region : undefined;
+  const city = typeof sp.ville === "string" ? sp.ville : undefined;
+  const page = Number(sp.page ?? "1") || 1;
 
   const [result, options] = await Promise.all([
     searchCatalog({ q, category, continent, country, region, city, page }),

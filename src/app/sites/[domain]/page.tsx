@@ -8,8 +8,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/server";
 // vers /sites/[domain]/* sans changer l'adresse affichée.
 // Résolution domaine -> boutique via Supabase (service_role, colonnes
 // publiques uniquement).
-export async function generateMetadata({ params }: { params: { domain: string } }): Promise<Metadata> {
-  const domain = decodeURIComponent(params.domain);
+export async function generateMetadata({ params }: { params: Promise<{ domain: string }> }): Promise<Metadata> {
+  const { domain: rawDomain } = await params;
+  const domain = decodeURIComponent(rawDomain);
   const business = isSupabaseConfigured() ? await getBusinessBySlugPublic(domain) : null;
   if (!business) return { title: `${domain} — Business OS` };
   return {
@@ -24,9 +25,9 @@ export async function generateMetadata({ params }: { params: { domain: string } 
   };
 }
 
-export default function SitePage({ params }: { params: { domain: string } }) {
-  return <SiteContent domain={decodeURIComponent(params.domain)} />;
+export default async function SitePage({ params }: { params: Promise<{ domain: string }> }) {
+  const { domain: rawDomain } = await params;
+  return <SiteContent domain={decodeURIComponent(rawDomain)} />;
 }
 
-// Cloudflare Pages (Workers) : route non statique -> Edge Runtime.
-export const runtime = "edge";
+// Cloudflare Workers (@opennextjs/cloudflare) : runtime Node.js par défaut.

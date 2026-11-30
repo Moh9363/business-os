@@ -19,7 +19,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient, createServiceRoleClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { appearanceSchema, businessSchema, domainSchema, geoSchema } from "@/lib/validation";
 
-export const runtime = "edge";
 
 const LAUNCH_SELLER_LIMIT = 1000;
 
@@ -43,7 +42,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
   if (!user) {
@@ -150,7 +149,7 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
   if (!user) {

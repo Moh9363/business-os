@@ -8,6 +8,9 @@ out/
 *.log
 .DS_Store
 
-# Sortie de l'adaptateur Cloudflare (@cloudflare/next-on-pages)
-.vercel/
+# Sortie de l'adaptateur OpenNext Cloudflare
+.open-next/
 .wrangler/
+
+# Sortie de l'ancien adaptateur Cloudflare Pages (ne pas committer)
+.vercel/

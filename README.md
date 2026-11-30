@@ -12,9 +12,13 @@ pays à la fois. Aucune opération locale n'est prise en charge par la plateform
 pays : chaque vendeur reste responsable de son activité, de ses prestataires et de ses
 obligations.
 
-**État :** code refactorisé selon la nouvelle stratégie, vérifié en local (typecheck +
-build Cloudflare Pages). Aucune vraie boutique n'a encore été créée. Les prix des
-abonnements sont « Prix à confirmer » : aucun prix n'a été inventé.
+**État :** branche `next16-opennext` — migration vers Next.js 16 +
+@opennextjs/cloudflare (Workers), vérifiée en local (typecheck + build
+Next.js + build OpenNext + prévisualisation Wrangler). Aucune vraie boutique
+n'a encore été créée. Les prix des abonnements sont « Prix à confirmer » :
+aucun prix n'a été inventé. Le déploiement en ligne sur Workers n'est PAS
+configuré : la configuration Cloudflare Pages de `main` n'est pas modifiée
+par cette branche.
 
 ## Ce que fait la plateforme
 
@@ -55,10 +59,13 @@ contient aucun `DROP`.
 
 ## Stack
 
-Next.js 14 (App Router), TypeScript strict, Tailwind CSS, Lucide React, Supabase
-(PostgreSQL + Auth + RLS), Cloudflare Pages via `@cloudflare/next-on-pages` 1.13.15
-(build vérifié en local), R2 (prévu, non branché), PWA (manifest + service worker
-minimal). Edge Runtime sur les routes dynamiques.
+Next.js 16 (App Router), TypeScript strict, Tailwind CSS, Lucide React, Supabase
+(PostgreSQL + Auth + RLS), Cloudflare Workers via `@opennextjs/cloudflare` 1.20.19
+(build vérifié en local, runtime Node.js), R2 (prévu, non branché), PWA (manifest +
+service worker minimal). Aucune route n'exporte plus `runtime = "edge"` : le runtime
+Edge n'est pas supporté par @opennextjs/cloudflare. `src/middleware.ts` est conservé
+(Next.js 16 le signale comme déprécié au profit de `proxy.ts`, dont le support
+OpenNext est expérimental depuis la 1.20.3) : la réécriture multi-domaine y reste.
 
 ## Système de design (niveau maquette, dans le code)
 
@@ -111,7 +118,7 @@ npm run typecheck
    manuellement ; elle est idempotente, avec `if not exists`).
 3. Vérifier que RLS est activé sur les tables et que les politiques sont créées (les
    scripts les créent).
-4. Renseigner les variables Supabase dans `.env.local` (puis dans Cloudflare Pages,
+4. Renseigner les variables Supabase dans `.env.local` (puis dans le Worker Cloudflare (après basculement),
    Production et Preview).
 
 La migration 0003 ajoute : champs géographiques structurés sur `businesses` (continent,
@@ -205,55 +212,57 @@ supabase/migrations/0002_business_appearance.sql
 supabase/migrations/0003_shop_catalog_geo.sql
 ```
 
-## Déploiement Cloudflare Pages (configuration vérifiée en local, déploiement en ligne non vérifié depuis ce poste)
+## Déploiement Cloudflare Workers (branche `next16-opennext` — NON configuré en ligne)
 
-Le projet Pages « business-os » existe déjà et a déjà servi. Ne pas modifier les
-variables Cloudflare depuis ce poste : les réglages ci-dessous rappellent la
-configuration qui fonctionne.
+> **À ne pas confondre avec le déploiement Pages de `main`.** Le projet Pages
+> « business-os » existe déjà et a déjà servi pour `main` (Next.js 14 +
+> `@cloudflare/next-on-pages`, archivé). **Cette branche ne modifie pas sa
+> configuration et ne doit pas y être déployée.** Le basculement vers Workers
+> exige une décision de Frederico et la création d'un Worker Cloudflare
+> distinct (Workers Builds ou `npm run deploy`), avec les mêmes variables
+> d'environnement, `nodejs_compat` + `global_fetch_strictly_public` et
+> `compatibility_date` ≥ `2025-05-05`.
 
-1. Pousser le code sur GitHub (ne jamais commiter `.env.local` — voir `.gitignore`).
-2. Paramètres de build du projet Pages :
-   - **Framework preset** : Aucun (« Aucun » — le preset « Next.js (Static HTML
-     Export) » écrase la commande par `npx next build` et la sortie par `out`).
-   - **Build command** : `npm run pages:build`
-     (= `npx @cloudflare/next-on-pages`, sortie dans `.vercel/output`).
-   - **Output directory** : `.vercel/output/static` — OBLIGATOIRE. Le laisser vide fait
-     valider par Pages le répertoire `.next/` (dont le cache webpack de 44 à 57 Mio), ce
-     qui échoue avec « Pages only supports files up to 25 MiB in size ».
-     Enregistrer les réglages AVANT de déclencher le build. `next.config.js` désactive
-     le cache webpack en production (`config.cache = false`).
-   - **Node.js version** : 20 ou plus récente.
-3. **Compatibility Flags** (obligatoire, sinon 503 au runtime) : Settings > Functions >
-   Compatibility Flags = `nodejs_compat`. Le fichier `wrangler.toml` porte aussi ce flag,
-   mais uniquement pour les commandes locales : le dashboard ne le lit pas pour les
-   builds Git.
-4. Ajouter les variables d'environnement de `.env.example` dans Pages (Settings >
-   Environment variables, environnements Production et Preview) : au minimum
-   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-   `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY` (**à définir avant tout enregistrement
-   de clé marchande**) et `NEXT_PUBLIC_APP_DOMAIN` (le vrai domaine principal, à
-   choisir). Définir aussi `PLATFORM_OWNER_EMAIL` (adresse e-mail du propriétaire,
-   variable serveur uniquement, jamais `NEXT_PUBLIC_`) : les boutiques créées par ce
-   compte ont l'abonnement « active » sans payer, et lui seul accède à `/admin`.
-   Redéployer après chaque changement de variable.
-5. Vérifier en ligne : page d'accueil, `/catalogue`, `/login`, une vitrine
-   `/shop/[slug]` ; puis configurer Cloudflare for SaaS (Custom Hostnames) si les
-   domaines personnalisés doivent être vérifiés automatiquement (non branché ici :
-   connexion manuelle CNAME uniquement).
+En local (valeurs Supabase factices, mode « Exemple ») :
+
+```bash
+npm run typecheck
+npm run build            # build Next.js (Turbopack)
+npx @opennextjs/cloudflare build   # build OpenNext -> .open-next/
+npm run preview          # prévisualisation dans workerd (wrangler dev)
+```
+
+Vérifié en local le 30 novembre 2026 : `/`, `/login`, `/catalogue` et
+`/shop/exemple-boutique` répondent 200, `/dashboard` redirige vers `/login`
+sans session (307). Taille du Worker en dry-run Wrangler :
+8 491,60 Kio / 1 736,23 Kio compressés, sous la limite de 3 Mio du plan
+Workers gratuit. Aucun déploiement en ligne n'a été effectué depuis cette
+branche, aucune session réelle ni aucun webhook réel n'ont été testés.
+
+Variables d'environnement (noms uniquement, voir `.env.example`) à renseigner
+dans le Worker (Settings > Variables) le jour du basculement : au minimum
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+`SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY` (**à définir avant tout
+enregistrement de clé marchande**) et `NEXT_PUBLIC_APP_DOMAIN` (le vrai domaine
+principal, à choisir). Définir aussi `PLATFORM_OWNER_EMAIL` (adresse e-mail du
+propriétaire, variable serveur uniquement, jamais `NEXT_PUBLIC_`) : les
+boutiques créées par ce compte ont l'abonnement « active » sans payer, et lui
+seul accède à `/admin`.
 
 Notes de compatibilité (vérifiées) :
 
-- `@cloudflare/next-on-pages` 1.13.15 est épinglée, compatible avec Next 14.2.x (la
-  1.13.16 exige Next `>= 14.3.0` ; la 1.13.5 échoue au bundling du worker).
-- Les routes dynamiques exportent `export const runtime = "edge"` — exigé par
-  l'adaptateur dès que Supabase est configuré. Les pages clientes du dashboard ne
-  peuvent pas l'exporter elles-mêmes (« use client ») : c'est le layout qui le porte.
-- `src/lib/crypto.ts` n'utilise que Web Crypto (`crypto.subtle`) : aucun import `node:`
-  ne subsiste dans `src/`.
-- L'adaptateur est marqué déprécié par Cloudflare au profit d'OpenNext
-  (`@opennextjs/cloudflare`) : si le projet migre un jour vers Next 15+, c'est la voie
-  recommandée. En l'état, la configuration next-on-pages ci-dessus fonctionne et est
-  vérifiée en local.
+- `@opennextjs/cloudflare` 1.20.19 est épinglée (MIT), compatible Next.js
+  `>= 16.4.5` (peer) ; Next.js 16.4.6, React / React DOM 19.3.1, Wrangler
+  4.169.1, `@supabase/ssr` 0.12.7 et `@supabase/supabase-js` 2.120.0 (MIT).
+- Les API de requête synchrones de Next.js 15 sont supprimées en Next.js 16 :
+  `cookies()`, `headers()`, `params` et `searchParams` sont attendus
+  (`await`) — `src/lib/supabase/server.ts:createClient` est désormais
+  asynchrone et tous ses appelants côté serveur l'attendent.
+- `src/lib/crypto.ts` n'utilise que Web Crypto (`crypto.subtle`) : aucun import
+  `node:` ne subsiste dans `src/`.
+- `next lint` n'existe plus en Next.js 16 : le script `lint` appelle
+  directement `eslint .` (ESLint 8 + `eslint-config-next` 14 conservés,
+  configuration `.eslintrc.json` inchangée).
 
 ## Identité, tarification et monétisation (À CONFIRMER)
 
@@ -268,7 +277,7 @@ Notes de compatibilité (vérifiées) :
   uniquement, voir `.env.example`) : `PAYSTACK_PLATFORM_SECRET_KEY`,
   `PAYSTACK_PLATFORM_PUBLIC_KEY`, `PAYSTACK_PLATFORM_WEBHOOK_SECRET`. Aucune clé n'est
   écrite dans le code, aucun compte Paystack n'est créé ici : les clés sont à renseigner
-  par Frederico dans Cloudflare Pages (Production et Preview), puis le checkout + webhook
+  par Frederico dans Cloudflare (Worker, Production et Preview), puis le checkout + webhook
   restent à brancher. Le booléen transmis au composant de tarification ne contient jamais
   la clé elle-même.
 - **Aucun faux contenu** : pas de témoignage, pas de chiffre de clients ou de revenus,
@@ -282,13 +291,14 @@ ajoutée** dans ce lot. Licences lues dans les `package.json` des paquets instal
 
 | Élément | Version | Licence | Usage |
 | --- | --- | --- | --- |
-| Next.js | 14.2.x | MIT | Framework App Router, Edge Runtime |
-| React / React DOM | 18.3.x | MIT | Interface |
-| Tailwind CSS | 3.4.x | MIT | Tokens et utilitaires de style |
-| Lucide React | 0.441.x | ISC | Icônes |
-| Zod | 3.23.x | MIT | Validation des formulaires et API |
-| @supabase/supabase-js, @supabase/ssr | 2.45.x / 0.5.x | MIT | Auth, données, RLS |
-| @cloudflare/next-on-pages | 1.13.15 | MIT | Adaptateur Cloudflare Pages |
+| Next.js | 16.4.6 | MIT | Framework App Router, runtime Node.js (Workers) |
+| React / React DOM | 19.3.1 | MIT | Interface |
+| Tailwind CSS | 3.4.19 | MIT | Tokens et utilitaires de style |
+| Lucide React | 0.577.0 | ISC | Icônes |
+| Zod | 3.25.76 | MIT | Validation des formulaires et API |
+| @supabase/supabase-js, @supabase/ssr | 2.120.0 / 0.12.7 | MIT | Auth, données, RLS |
+| @opennextjs/cloudflare | 1.20.19 | MIT | Adaptateur Cloudflare Workers |
+| Wrangler | 4.169.1 | MIT ou Apache-2.0 | CLI / prévisualisation workerd |
 
 Éléments évalués et **écartés** :
 
@@ -311,7 +321,7 @@ ajoutée** dans ce lot. Licences lues dans les `package.json` des paquets instal
 
 - [ ] Migration 0003 à appliquer manuellement dans l'éditeur SQL Supabase (ordre 0001,
       0002, 0003).
-- [ ] `ENCRYPTION_KEY` à définir dans Cloudflare Pages (Production + Preview) avant tout
+- [ ] `ENCRYPTION_KEY` à définir dans Cloudflare (Worker, Production + Preview) avant tout
       enregistrement de clé marchande.
 - [ ] Nom commercial définitif et domaine principal à choisir.
 - [ ] Compte Paystack **plateforme** + clés + checkout d'abonnement à brancher.

@@ -5,7 +5,6 @@ import { EXAMPLE_DELIVERY_ZONES } from "@/lib/demo-data";
 import { getDeliveryZonesForBusiness, resolveBusinessForUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
-export const runtime = "edge";
 
 export default async function DeliverySettingsPage() {
   const configured = isSupabaseConfigured();

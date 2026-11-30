@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function isPlatformOwner(): Promise<boolean> {
   const expected = process.env.PLATFORM_OWNER_EMAIL?.trim().toLowerCase();
   if (!expected) return false;
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   const email = data.user?.email?.toLowerCase();
   return Boolean(email && email === expected);

@@ -9,7 +9,6 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { deliveryZoneSchema } from "@/lib/validation";
 import { resolveBusinessForUser } from "@/lib/data";
 
-export const runtime = "edge";
 
 async function requireOwner() {
   const resolved = await resolveBusinessForUser();
@@ -24,7 +23,7 @@ export async function GET() {
   if (!isSupabaseConfigured()) return NextResponse.json({ error: "Supabase n'est pas configuré." }, { status: 503 });
   const { resolved, error } = await requireOwner();
   if (error) return error;
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error: selectError } = await supabase
     .from("delivery_zones")
     .select("id, business_id, name, fee, min_order, estimated_days, pickup, is_active")
@@ -43,7 +42,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Données invalides." }, { status: 400 });
   }
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error: insertError } = await supabase
     .from("delivery_zones")
     .insert({
@@ -73,7 +72,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Données invalides." }, { status: 400 });
   }
   const { id, ...updates } = parsed.data;
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error: updateError } = await supabase
     .from("delivery_zones")
     .update(updates)
@@ -92,7 +91,7 @@ export async function DELETE(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const parsed = idSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Zone invalide." }, { status: 400 });
-  const supabase = createClient();
+  const supabase = await createClient();
   const { error: deleteError } = await supabase
     .from("delivery_zones")
     .delete()

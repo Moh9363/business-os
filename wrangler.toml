@@ -1,16 +1,25 @@
-# Cloudflare Pages — configuration locale / prévisualisation.
-# Le déploiement se fait depuis le dashboard Cloudflare Pages (voir
-# README.md, section « Déploiement Cloudflare Pages ») : ce fichier ne
-# sert qu'aux commandes locales (wrangler pages dev) et ne contient
-# AUCUN secret. Les variables d'environnement se renseignent dans le
-# dashboard Pages (Settings > Environment variables), jamais ici.
+# Cloudflare Workers — configuration locale / prévisualisation OpenNext.
+# Le déploiement en ligne n'est PAS configuré ici : il se fera, après
+# validation de Frederico, via un Worker Cloudflare (Workers Builds ou
+# `npm run deploy`), jamais via l'ancien projet Cloudflare Pages
+# « business-os », dont la configuration n'est pas modifiée par cette
+# branche. Ce fichier ne contient AUCUN secret : les variables
+# d'environnement se renseignent dans le dashboard Cloudflare
+# (Worker > Settings > Variables), jamais ici.
 #
-# nodejs_compat est INDISPENSABLE : le bundle Next.js 14.2 import
-# node:buffer et node:async_hooks (contexte de requête du middleware).
-# Sans ce flag, le Worker répond 503 « no nodejs_compat compatibility
-# flag ». Il faut aussi le renseigner dans le dashboard Pages :
-# Settings > Functions > Compatibility Flags = nodejs_compat
-# (le dashboard ne lit pas ce fichier pour les builds Git).
+# nodejs_compat est INDISPENSABLE : l'adaptateur @opennextjs/cloudflare
+# fait tourner l'application avec le runtime Node.js de Next.js sur
+# Workers. global_fetch_strictly_public autorise fetch() dans le code
+# applicatif. compatibility_date >= 2025-05-05 (FinalizationRegistry,
+# voir la documentation @opennextjs/cloudflare).
 name = "business-os"
-compatibility_date = "2025-01-01"
-compatibility_flags = ["nodejs_compat"]
+compatibility_date = "2025-05-05"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+# Entrée et assets générés par le build OpenNext (`npm run preview` /
+# `npm run deploy`) : ils n'existent pas avant le premier build.
+main = ".open-next/worker.js"
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"

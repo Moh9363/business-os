@@ -1,4 +1,4 @@
-// Chiffrement AES-GCM via Web Crypto (crypto.subtle) — 100 % Edge-compatible.
+// Chiffrement AES-GCM via Web Crypto (crypto.subtle) — compatible Web Crypto (Node.js et Workers).
 // Utilisé pour chiffrer les clés secrètes des passerelles marchands (BYOG)
 // avant stockage dans payment_settings.encrypted_secret_key.
 // La clé n'est JAMAIS stockée en clair : elle vient de ENCRYPTION_KEY (env serveur).

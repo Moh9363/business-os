@@ -12,7 +12,6 @@ import { createServiceRoleClient, isSupabaseConfigured } from "@/lib/supabase/se
 import { getDecryptedMerchantSecret } from "@/lib/payments/merchant-secret";
 import { initializePaystackTransaction } from "@/lib/payments/paystack";
 
-export const runtime = "edge";
 
 const bodySchema = z.object({
   order_id: z.string().uuid("Commande invalide."),

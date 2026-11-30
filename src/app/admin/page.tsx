@@ -8,7 +8,6 @@ import { computeLaunchChecklist, normalizeBusinessForAdmin } from "@/lib/admin-d
 // (PLATFORM_OWNER_EMAIL, vérifié côté serveur). Sans cet e-mail :
 // accès refusé, aucune donnée de boutique n'est lue ni affichée.
 
-export const runtime = "edge";
 
 export default async function AdminPage() {
   if (!isSupabaseConfigured()) {
