@@ -31,7 +31,7 @@ export function PricingPlans({
             {plan.recommended && <span className="chip">Le plus complet</span>}
           </div>
           <p className="mt-1 text-sm text-neutral-600">{plan.tagline}</p>
-          <p className="mt-4 text-2xl font-extrabold tracking-tight">
+          <p className={`mt-4 font-extrabold tracking-tight ${plan.recommended ? "text-3xl" : "text-2xl"}`}>
             {formatPlanPrice(plan)}
           </p>
           <p className="text-xs text-neutral-500">

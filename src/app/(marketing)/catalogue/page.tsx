@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatCurrency } from "@/lib/currency";
+import { ProductCard } from "@/components/ProductCard";
 import { getCatalogFilterOptions, searchCatalog, CATALOG_PAGE_SIZE } from "@/lib/data";
 import { publicLocationLabel } from "@/lib/types";
 import { COUNTRIES } from "@/lib/currency";
@@ -133,35 +133,27 @@ export default async function CataloguePage({
       ) : (
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {result.entries.map((entry) => (
-            <li key={entry.id} className="card">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">
-                {entry.category_name ?? "Produit"}
-              </p>
-              <h2 className="mt-1 font-bold">{entry.name}</h2>
-              {entry.description && <p className="mt-1 line-clamp-3 text-sm text-neutral-600">{entry.description}</p>}
-              <p className="mt-2 font-semibold">{formatCurrency(entry.price, entry.business_currency as "GHS")}</p>
-              <p className="mt-1 text-sm text-neutral-600">
-                {entry.business_name}
-                {publicLocationLabel({
+            <li key={entry.id} className="flex">
+              <ProductCard
+                name={entry.name}
+                description={entry.description}
+                price={entry.price}
+                currency={entry.business_currency}
+                sellerName={entry.business_name}
+                location={publicLocationLabel({
                   public_location_label: entry.business_public_location_label,
                   city: entry.business_city,
                   region: entry.business_region,
                   country_code: entry.business_country_code,
-                }) && (
-                  <>
-                    {" — "}
-                    {publicLocationLabel({
-                      public_location_label: entry.business_public_location_label,
-                      city: entry.business_city,
-                      region: entry.business_region,
-                      country_code: entry.business_country_code,
-                    })}
-                  </>
-                )}
-              </p>
-              <Link href={`/shop/${entry.business_slug}`} className="btn-secondary mt-3">
-                Voir dans la boutique →
-              </Link>
+                })}
+                imageUrl={entry.image_url}
+                stockQuantity={entry.stock_quantity}
+                lowStockThreshold={entry.low_stock_threshold}
+                showCatalogBadge
+                href={`/shop/${entry.business_slug}`}
+                actionLabel="Voir dans la boutique →"
+                categoryName={entry.category_name}
+              />
             </li>
           ))}
         </ul>

@@ -345,18 +345,31 @@ export function ShopClient({
           const option = selectedOption(product);
           const options = variantOptions(product);
           return (
-            <article key={product.id} className="card">
-              <h2 className="font-semibold">{product.name}</h2>
+            <article key={product.id} className="product-card">
+              {product.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={product.image_url} alt={product.name} loading="lazy" className="h-44 w-full object-cover" />
+              ) : (
+                <div
+                  aria-hidden
+                  className="flex h-44 w-full items-center justify-center bg-brand-100 text-3xl font-extrabold text-brand-800"
+                >
+                  {product.name.slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <div className="flex flex-1 flex-col p-4">
+              <h2 className="text-lg font-bold leading-snug">{product.name}</h2>
               {product.description && <p className="mt-1 text-sm text-neutral-600">{product.description}</p>}
-              <p className="mt-2 font-semibold">{formatCurrency(option.price, currency as "GHS")}</p>
-              <p className="mt-1 text-sm text-neutral-600">
+              <p className="product-price mt-2">{formatCurrency(option.price, currency as "GHS")}</p>
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
                 Stock : {option.stock}
                 {!isOutOfStock({ stock_quantity: option.stock }) && isLowStock({ stock_quantity: option.stock, low_stock_threshold: product.low_stock_threshold }) && (
-                  <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Stock bas</span>
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Stock bas</span>
                 )}
                 {isOutOfStock({ stock_quantity: option.stock }) && (
-                  <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Rupture</span>
+                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Rupture</span>
                 )}
+                {product.publish_to_catalog && <span className="chip">Publié au catalogue</span>}
               </p>
               {options.length > 1 && (
                 <div className="mt-3">
@@ -376,9 +389,10 @@ export function ShopClient({
                   </select>
                 </div>
               )}
-              <button type="button" className="btn-primary mt-3" disabled={option.stock <= 0} onClick={() => addToCart(product)}>
+              <button type="button" className="btn-primary mt-3 w-full" disabled={option.stock <= 0} onClick={() => addToCart(product)}>
                 {option.stock <= 0 ? "Indisponible" : "Ajouter au panier"}
               </button>
+              </div>
             </article>
           );
         })}

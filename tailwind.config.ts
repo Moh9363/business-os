@@ -11,6 +11,7 @@ const config: Config = {
           50: "#eefbf3",
           100: "#d7f4e0",
           200: "#b3e6c4",
+          300: "#86efac",
           400: "#22c55e",
           500: "#16a34a",
           600: "#15803d",
@@ -30,6 +31,10 @@ const config: Config = {
           600: "#d97706",
           700: "#b45309",
         },
+        // Jetons Figma « danger » et « success » (mêmes valeurs que les
+        // pastilles existantes, nommés pour les composants partagés).
+        danger: "#dc2626",
+        success: "#15803d",
         surface: "#f7f8f7",
       },
       fontFamily: {
