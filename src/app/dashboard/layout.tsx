@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
+import { Brand } from "@/components/Brand";
 import { ConfigWarning } from "@/components/ConfigWarning";
 import { Sidebar } from "@/components/Sidebar";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -22,7 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <Sidebar />
       <div className="min-w-0 flex-1">
         <header className="border-b border-neutral-200 bg-white px-4 py-3 md:hidden">
-          <p className="text-lg font-bold text-brand-700">Business OS</p>
+          <Brand href="/dashboard" />
         </header>
         <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-4 sm:pt-6 md:pb-10">
           {!configured && (

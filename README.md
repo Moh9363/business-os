@@ -188,6 +188,37 @@ Notes de compatibilité (vérifiées) :
   un jour vers Next 15+, c'est la voie recommandée. En l'état, la
   configuration next-on-pages ci-dessus fonctionne et est vérifiée.
 
+## Identité, tarification et monétisation (À CONFIRMER)
+
+Refonte du 30 novembre 2026 : identité visuelle unifiée (tokens Tailwind
+`brand`/`ink`/`accent` dans `tailwind.config.ts`, classes partagées dans
+`globals.css`, monogramme typographique `src/components/Brand.tsx`),
+page d'accueil marketing reconstruite (hero, étapes, 4 modules, tarifs,
+FAQ) et tableau de bord soigné (premiers pas, vitrine, solde SMS réel).
+
+- **Nom commercial** : « Business OS » reste le nom de travail. Aucun
+  nouveau nom, logo ou slogan n'a été inventé.
+- **Tarification** : `src/lib/pricing.ts` définit les plans « 1 module »,
+  « 2 modules » et « Pack complet » (100 SMS inclus par abonnement, comme
+  prévu initialement). Les prix sont `null` et l'interface affiche
+  « Prix à confirmer » — **Frederico doit renseigner les prix réels en GHS
+  et la période de facturation avant tout lancement public.**
+- **Paiement des abonnements (Paystack plateforme)** : le bouton
+  « S'abonner » affiche un message clair tant que le checkout n'est pas
+  branché. Variables attendues (noms uniquement, voir `.env.example`) :
+  `PAYSTACK_PLATFORM_SECRET_KEY`, `PAYSTACK_PLATFORM_PUBLIC_KEY`,
+  `PAYSTACK_PLATFORM_WEBHOOK_SECRET`. Aucune clé n'est écrite dans le code,
+  aucun compte Paystack n'est créé ici : les clés sont à renseigner par
+  Frederico dans Cloudflare Pages (Production et Preview), puis le
+  checkout + webhook restent à brancher. Le booléen transmis au composant
+  de tarification ne contient jamais la clé elle-même.
+- **Aucun faux contenu** : pas de témoignage, pas de chiffre de clients
+  ou de revenus, pas de boutique inventée. Quand Supabase est configuré
+  mais qu'aucune entreprise n'existe, les pages catalogue / avis /
+  événements guident vers la création au lieu d'afficher des données
+  d'exemple comme réelles (le mode démo sans Supabase garde ses données
+  « Exemple » étiquetées).
+
 ## Ce qui manque pour être « 100 % fonctionnel en live »
 
 Rien n'est en ligne, aucun compte n'a été créé. Frederico (ou l'équipe) doit

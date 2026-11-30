@@ -1,4 +1,5 @@
 import { ConfigWarning } from "@/components/ConfigWarning";
+import { NoBusinessEmptyState } from "@/components/NoBusinessEmptyState";
 import { CatalogClient } from "@/components/catalog/CatalogClient";
 import {
   EXAMPLE_BUSINESS,
@@ -23,6 +24,25 @@ export const runtime = "edge";
 export default async function CatalogPage() {
   const configured = isSupabaseConfigured();
   const resolved = await resolveBusinessForUser();
+
+  if (configured && !resolved) {
+    // Supabase configuré mais aucune entreprise : on guide vers la
+    // création au lieu d'afficher des produits d'exemple comme réels.
+    return (
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-bold">Catalogue &amp; commandes</h1>
+          <p className="mt-1 text-sm text-neutral-600">
+            Produits, stock, prix de vente et prix d&apos;achat caché (owner uniquement).
+          </p>
+        </div>
+        <NoBusinessEmptyState
+          title="Aucune entreprise pour ce compte"
+          description="Créez votre entreprise pour ajouter vos premiers produits : ils apparaîtront ici, sur votre vitrine et à la caisse."
+        />
+      </div>
+    );
+  }
 
   if (!configured || !resolved) {
     return (

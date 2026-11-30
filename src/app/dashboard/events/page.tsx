@@ -1,4 +1,5 @@
 import { EventsClient } from "@/components/events/EventsClient";
+import { NoBusinessEmptyState } from "@/components/NoBusinessEmptyState";
 import { EXAMPLE_BUSINESS, EXAMPLE_EVENTS, EXAMPLE_TICKETS } from "@/lib/demo-data";
 import { getEventsForBusiness, getTicketsForBusiness, resolveBusinessForUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
@@ -10,6 +11,25 @@ export const runtime = "edge";
 export default async function EventsPage() {
   const configured = isSupabaseConfigured();
   const resolved = await resolveBusinessForUser();
+
+  if (configured && !resolved) {
+    // Supabase configuré mais aucune entreprise : on guide vers la
+    // création au lieu d'afficher des événements d'exemple comme réels.
+    return (
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-bold">Événements &amp; billets</h1>
+          <p className="mt-1 text-sm text-neutral-600">
+            Créez des événements, des catégories de billets (Standard, VIP, montant libre) et scannez les QR à l&apos;entrée.
+          </p>
+        </div>
+        <NoBusinessEmptyState
+          title="Aucune entreprise pour ce compte"
+          description="Créez votre entreprise pour publier votre premier événement et vendre vos premiers billets."
+        />
+      </div>
+    );
+  }
 
   if (!configured || !resolved) {
     return (

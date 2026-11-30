@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { Brand } from "@/components/Brand";
 
 const NAV = [
   { href: "/dashboard", label: "Tableau de bord", icon: Home },
@@ -27,9 +28,9 @@ const NAV = [
 export function Sidebar() {
   return (
     <aside className="hidden w-64 shrink-0 border-r border-neutral-200 bg-white p-4 md:block">
-      <Link href="/dashboard" className="mb-6 block px-2 text-xl font-bold text-brand-700">
-        Business OS
-      </Link>
+      <div className="mb-6 px-2">
+        <Brand href="/dashboard" />
+      </div>
       <nav aria-label="Navigation principale">
         <ul className="space-y-1">
           {NAV.map(({ href, label, icon: Icon }) => (
