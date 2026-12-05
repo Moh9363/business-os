@@ -43,7 +43,35 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const configured = isSupabaseConfigured();
+
+  async function signInWithGoogle() {
+    setError(null);
+    setSuccess(null);
+    if (!configured) {
+      setError("Supabase n’est pas configuré : renseignez NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY dans .env.local.");
+      return;
+    }
+    setOauthLoading(true);
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        // Le retour OAuth de Supabase revient ici : échange du code
+        // contre une session, puis redirection vers le tableau de bord
+        // (ou la création de boutique pour une inscription).
+        redirectTo: `${window.location.origin}/auth/callback?next=${mode === "register" ? "/dashboard/new" : "/dashboard"}`,
+      },
+    });
+    setOauthLoading(false);
+    if (error) {
+      setError(
+        "La connexion Google n’est pas encore activée côté Supabase. Activez le fournisseur Google dans Supabase avec les identifiants OAuth Google Cloud, puis réessayez.",
+      );
+    }
+    // Sans erreur, Supabase redirige vers Google : rien d’autre à faire ici.
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -121,8 +149,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       {success && (
         <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{success}</p>
       )}
-      <button type="submit" disabled={loading} className="btn-primary">
+      <button type="submit" disabled={loading || oauthLoading} className="btn-primary">
         {loading ? "Veuillez patienter…" : mode === "login" ? "Se connecter" : "Créer mon compte"}
+      </button>
+      <div className="flex items-center gap-3 text-sm text-gray-500" aria-hidden="true">
+        <span className="h-px flex-1 bg-gray-200" />
+        <span>ou</span>
+        <span className="h-px flex-1 bg-gray-200" />
+      </div>
+      <button type="button" onClick={signInWithGoogle} disabled={loading || oauthLoading} className="btn-secondary">
+        {oauthLoading ? "Veuillez patienter…" : "Continuer avec Google"}
       </button>
     </form>
   );
